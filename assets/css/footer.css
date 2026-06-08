@@ -1,0 +1,67 @@
+.footer {
+  background-color: rgba(201, 195, 132, 0.3);
+  padding: 40px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.footer-column {
+  flex: 1 1 220px;
+  min-width: 220px;
+  margin: 20px;
+}
+
+.right-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.footer-section {
+  margin-bottom: 20px;
+}
+
+.footer-section h3 {
+  font-size: 25px;
+  margin-bottom: 10px;
+  font-weight: bold;
+}
+
+.footer-section a,
+.footer-section p,
+.footer-section span {
+  font-size: 18px;
+  color: #000;
+  text-decoration: none;
+  display: block;
+  margin: 4px 0;
+}
+
+.contact-icons {
+  display: flex;
+  align-items: center;
+  margin: 6px 0;
+}
+
+.contact-icons img {
+  width: 16px;
+  margin-right: 8px;
+}
+
+.footer-icons,
+.payment-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.footer-icons img,
+.payment-icons img {
+  width: 28px;
+  height: 28px;
+}
+
+.payment-icons img {
+  height: 24px;
+}

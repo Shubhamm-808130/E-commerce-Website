@@ -2,6 +2,22 @@
 if (session_status() === PHP_SESSION_NONE) {
   session_start();
 }
+
+include(__DIR__ . "/../config/db.php"); // ✅ DB connection
+
+$user = null;
+
+if (isset($_SESSION['user_id'])) {
+  $user_id = $_SESSION['user_id'];
+  $query = "SELECT image, address FROM users WHERE id='$user_id'";
+  $result = mysqli_query($conn, $query);
+
+  if ($result && mysqli_num_rows($result) > 0) {
+    $user = mysqli_fetch_assoc($result);
+  }
+}
+
+$current_page = basename($_SERVER['PHP_SELF']); // ✅ ADD KIYA
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -11,48 +27,127 @@ if (session_status() === PHP_SESSION_NONE) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Laddoo</title>
 
-  <!-- CSS -->
-  <link rel="stylesheet" href="assets/css/myprojectstyle.css">
+  <!-- Bootstrap -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/header.css">
+
+  <!-- 🔥 ADD ONLY (NO DELETE) -->
+  <style>
+    .profile-highlight {
+      border: 2px solid #ffca28;
+      transition: 0.3s;
+    }
+
+    .profile-highlight:hover {
+      transform: scale(1.1);
+      box-shadow: 0 0 10px rgba(255, 202, 40, 1);
+    }
+  </style>
+
 </head>
 
 <body>
 
   <!-- HEADER -->
   <div class="header">
+
     <div class="logo">
       <h1><span class="highlight">LADDOO </span><small>Home Made</small></h1>
       <p>Make Your Mood, Just Sweet</p>
     </div>
 
+    <!-- SEARCH -->
     <div class="search-box">
-      <input type="text" placeholder="Search your taste here...">
-      <button><i class="fas fa-search"></i></button>
+      <input type="text" id="search" placeholder="Search your taste here..." autocomplete="off">
+      <div id="suggestions"></div>
     </div>
 
+    <!-- ICONS -->
     <div class="icons">
 
+      <!-- ✅ ADD KIYA: HOME -->
+      <a href="Myproject.php" class="icon-link">Home</a>
+
+      <!-- ✅ ADD KIYA: COLLECTION -->
+      <div class="dropdown">
+        <a href="#" class="icon-link">Collections ▾</a>
+        <div class="dropdown-menu-custom">
+          <a href="sbsdetail.php">Season best sellers</a>
+          <a href="msdetail.php">Makar Sankranti & Lohri</a>
+          <a href="bcdetail.php">Best Combo</a>
+          <a href="rbcdetail.php">Raksha Bandhan</a>
+          <a href="dsdetail.php">Diwali Special</a>
+          <a href="hndetail.php">Healthy & Nutritions</a>
+        </div>
+      </div>
+
       <?php if (isset($_SESSION['user_name'])) { ?>
-        <span>Welcome, <?php echo $_SESSION['user_name']; ?></span>
-        <a href="logout.php" class="icon-link">
-          <span>Logout</span>
-        </a>
+
+        <div style="display:flex;align-items:center;">
+          <div style="display:flex;align-items:center;gap:15px;">
+
+            <!-- ❌ Welcome REMOVED -->
+            <!-- <span class="welcome-text">Welcome, <?php echo $_SESSION['user_name']; ?></span> -->
+
+            <!-- Logout -->
+            <a href="logout.php" class="icon-link">
+              <span>Logout</span>
+            </a>
+
+            <!-- Cart (MOVED INSIDE) -->
+            <div class="cart-container" onclick="goToCart()">
+              🛒<span id="cart-count"></span>
+            </div>
+
+            <!-- Profile Image (LAST) -->
+            <a href="dashboard.php" class="icon-link">
+
+              <?php
+              $img = "default.png";
+
+              if ($user && !empty($user['image'])) {
+                $img = $user['image'];
+              }
+
+              // 🔥 ADD SAFE PATH + VERSION (NO DELETE)
+              $path = "uploads/user_image/" . $img;
+              $version = file_exists($path) ? filemtime($path) : time();
+              ?>
+
+              <!-- 🔥 ONLY MODIFY THIS LINE -->
+              <img src="<?php echo $path; ?>?v=<?php echo $version; ?>"
+                class="profile-highlight"
+                style="width:45px;height:45px;border-radius:50%;object-fit:cover;">
+
+
+            </a>
+
+          </div>
+
+        </div>
+
       <?php } else { ?>
+
         <a href="#" class="icon-link" data-bs-toggle="modal" data-bs-target="#loginSignupModal">
           <span>Login</span>
         </a>
+
         <a href="#" class="icon-link" data-bs-toggle="modal" data-bs-target="#loginSignupModal">
           <span>Create Account</span>
         </a>
-      <?php } ?>
 
-      <a href="#" class="icon-link">
-        <span>Cart</span>
-      </a>
+      <?php } ?>
     </div>
   </div>
 
+  <?php if ($user && !empty($user['address'])) { ?>
+    <div class="address-bar">
+      📍Deliver to: <?php echo $user['address']; ?>
+    </div>
+  <?php } ?>
 
+
+  <!-- MARQUEE -->
   <header>
     <p class="p1">
       <marquee behavior="alternate" scrollamount="1">
@@ -60,3 +155,105 @@ if (session_status() === PHP_SESSION_NONE) {
       </marquee>
     </p>
   </header>
+
+  <!-- SEARCH SCRIPT -->
+  <script>
+    document.addEventListener("DOMContentLoaded", function() {
+
+      const searchInput = document.querySelector("#search");
+      const suggestionsBox = document.querySelector("#suggestions");
+
+      if (!searchInput || !suggestionsBox) return;
+
+      searchInput.addEventListener("keyup", function(e) {
+
+        let query = this.value.trim();
+
+        if (e.key === "Enter") {
+          window.location.href = "/Laddoo/search.php?q=" + query;
+          return;
+        }
+
+        if (query === "") {
+          suggestionsBox.style.display = "none";
+          return;
+        }
+
+        fetch("/Laddoo/search.php?q=" + query)
+          .then(res => res.json())
+          .then(data => {
+
+            suggestionsBox.innerHTML = "";
+
+            if (data.length === 0) {
+              suggestionsBox.style.display = "none";
+              return;
+            }
+
+            suggestionsBox.style.display = "block";
+
+            data.forEach(product => {
+              let div = document.createElement("div");
+              div.classList.add("suggestion-item");
+              div.textContent = product.name;
+
+              div.onclick = () => {
+                window.location.href = "/Laddoo/search-results.php?id=" + product.id;
+              };
+
+              suggestionsBox.appendChild(div);
+            });
+
+          });
+      });
+
+      document.addEventListener("click", function(e) {
+        if (!document.querySelector(".search-box").contains(e.target)) {
+          suggestionsBox.style.display = "none";
+        }
+      });
+
+    });
+  </script>
+
+  <!-- CART SCRIPT -->
+  <script>
+    function updateCartCount() {
+
+      fetch("/Laddoo/get-cart-count.php")
+        .then(res => res.text())
+        .then(count => {
+
+          let countElement = document.getElementById("cart-count");
+
+          let isLoggedIn = <?php echo isset($_SESSION['user_name']) ? 'true' : 'false'; ?>;
+
+          if (!isLoggedIn || count == 0) {
+            countElement.style.display = "none";
+            return;
+          }
+
+          countElement.style.display = "inline";
+          countElement.innerText = count;
+
+        })
+        .catch(err => {
+          console.log("Cart count error:", err);
+        });
+    }
+
+    function goToCart() {
+      window.location.href = "/Laddoo/cart.php";
+    }
+
+    // Page load
+    document.addEventListener("DOMContentLoaded", updateCartCount);
+
+    // Tab switch / back
+    window.addEventListener("focus", updateCartCount);
+    window.addEventListener("pageshow", updateCartCount);
+  </script>
+
+</body>
+
+</html>

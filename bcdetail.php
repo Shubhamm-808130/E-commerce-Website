@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Best Combo - Laddoo</title>
+  <link rel="stylesheet" href="assets/css/footer.css">
   <style>
     /* ===== RESET ===== */
     * {
@@ -131,7 +132,7 @@
 <body>
 
   <!-- ===== HEADER ===== -->
-  <?php include("includes/header1.php"); ?>
+  <?php include("includes/header.php"); ?>
 
   <!-- ===== PRODUCT GRID ===== -->
   <section class="product-grid">

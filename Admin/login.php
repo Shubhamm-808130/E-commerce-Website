@@ -1,0 +1,117 @@
+<?php
+session_start();
+include("../config/db.php");
+
+$msg = "";
+
+if (isset($_POST['login'])) {
+  $u = mysqli_real_escape_string($conn, $_POST['username']);
+  $p = $_POST['password'];
+
+  $query = mysqli_query($conn, "SELECT * FROM admin WHERE username='$u'");
+  $admin = mysqli_fetch_assoc($query);
+
+  if ($admin && password_verify($p, $admin['password'])) {
+    $_SESSION['admin'] = $admin['username'];
+    header("Location: dashboard.php");
+    exit();
+  } else {
+    $msg = "Invalid Admin Credentials";
+  }
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Login</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      height: 100vh;
+      background: linear-gradient(135deg, #ff4b2b, #ff416c);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      border-radius: 15px;
+      backdrop-filter: blur(10px);
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+      padding: 30px;
+      color: #fff;
+    }
+
+    .login-card h3 {
+      text-align: center;
+      margin-bottom: 20px;
+      font-weight: 600;
+    }
+
+    .form-control {
+      background: rgba(255, 255, 255, 0.2);
+      border: none;
+      color: #fff;
+    }
+
+    .form-control::placeholder {
+      color: #ddd;
+    }
+
+    .form-control:focus {
+      background: rgba(255, 255, 255, 0.3);
+      box-shadow: none;
+      color: #fff;
+    }
+
+    .btn-custom {
+      background: #fff;
+      color: #ff416c;
+      font-weight: 600;
+      border-radius: 25px;
+      transition: 0.3s;
+    }
+
+    .btn-custom:hover {
+      background: #ff416c;
+      color: #fff;
+    }
+
+    .alert {
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="login-card">
+    <h3>Admin Panel</h3>
+
+    <?php if ($msg) { ?>
+      <div class="alert alert-danger"><?php echo $msg; ?></div>
+    <?php } ?>
+
+    <form method="post">
+      <input class="form-control mb-3" name="username" placeholder="Username" required>
+      <input class="form-control mb-3" type="password" name="password" placeholder="Password" required>
+      <button class="btn btn-custom w-100" name="login">Login</button>
+    </form>
+  </div>
+
+</body>
+
+</html>

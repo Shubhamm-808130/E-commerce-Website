@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Diwali Special - Laddoo</title>
+  <link rel="stylesheet" href="assets/css/footer.css">
 
   <style>
     * {
@@ -140,7 +141,7 @@
 
 <body>
 
-  <?php include("includes/header1.php"); ?>
+  <?php include("includes/header.php"); ?>
 
   <!-- HERO -->
   <div class="hero">

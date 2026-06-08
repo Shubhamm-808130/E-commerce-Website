@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Seasons Best Sellers - Laddoo</title>
+  <link rel="stylesheet" href="assets/css/footer.css">
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -107,7 +108,7 @@
 <body>
 
   <!-- HEADER -->
-  <?php include("includes/header1.php"); ?>
+  <?php include("includes/header.php"); ?>
 
   <!-- HOLI -->
   <section class="season-section">

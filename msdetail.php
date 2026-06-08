@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <title>Makar Sankranti & Lohri - Laddoo</title>
+  <link rel="stylesheet" href="assets/css/footer.css">
   <style>
     /* ===== RESET ===== */
     * {
@@ -91,7 +92,7 @@
 <body>
 
   <!-- Header -->
-  <?php include("includes/header1.php"); ?>
+  <?php include("includes/header.php"); ?>
 
   <!-- Main -->
   <main>

@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Laddoo Product Page</title>
+    <link rel="stylesheet" href="assets/css/footer.css">
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -139,20 +140,20 @@
 <body>
 
     <!-- Header -->
-    <?php include("includes/header1.php"); ?>
+    <?php include("includes/header.php"); ?>
 
     <!-- MAIN PRODUCT SECTION -->
     <main class="product-main">
         <!-- LEFT: IMAGE GALLERY -->
         <section class="product-images">
             <div class="main-image">
-                <img id="product-image" src="Cashew nut img/cashew-nut-1721908585_cae793e1e7af853da439.webp" alt="Cashew nut">
+                <img id="product-image" src="uploads/Product img/Cashew nut img/cashew-nut-1721908585_cae793e1e7af853da439.webp" alt="Cashew nut">
             </div>
             <div class="thumbnail-list">
-                <img src="Cashew nut img/cashew-nut-1721908585_cae793e1e7af853da439.webp" onclick="changeImage(this)">
-                <img src="Cashew nut img/cashew_1200x1200.webp" onclick="changeImage(this)">
-                <img src="Cashew nut img/istockphoto-1136633897-612x612.jpg" onclick="changeImage(this)">
-                <img src="Cashew nut img/raw-cashews-nuts-bag-dark-background-scaled.webp" onclick="changeImage(this)">
+                <img src="uploads/Product img/Cashew nut img/cashew-nut-1721908585_cae793e1e7af853da439.webp" onclick="changeImage(this)">
+                <img src="uploads/Product img/Cashew nut img/cashew_1200x1200.webp" onclick="changeImage(this)">
+                <img src="uploads/Product img/Cashew nut img/istockphoto-1136633897-612x612.jpg" onclick="changeImage(this)">
+                <img src="uploads/Product img/Cashew nut img/raw-cashews-nuts-bag-dark-background-scaled.webp" onclick="changeImage(this)">
             </div>
         </section>
 
@@ -177,7 +178,13 @@
                 <button onclick="selectQuantity(this)">2kg</button>
             </div>
 
-            <button class="add-to-cart">Order Now</button>
+            <form action="order_now.php" method="POST">
+                <input type="hidden" name="product_name" value="Cashew Nut - 1KG">
+                <input type="hidden" name="price" value="1155">
+                <input type="hidden" name="quantity" value="1">
+
+                <button type="submit" class="add-to-cart">Order Now</button>
+            </form>
         </section>
     </main>
 
@@ -185,9 +192,10 @@
     <section class="delivery-section">
         <h2>Delivery Details</h2>
         <div class="pincode-check">
-            <input type="text" placeholder="Enter pincode">
-            <button>Check</button>
+            <input type="text" id="pincode" placeholder="Enter pincode">
+            <button onclick="checkPincode()">Check</button>
         </div>
+        <p id="delivery-result"></p>
         <p>Delivery by <strong>Tomorrow</strong> | Free Delivery</p>
     </section>
 
@@ -307,6 +315,31 @@
 
         function openProduct(url) {
             window.location.href = url;
+        }
+
+
+        // ✅ NEW PINCODE FUNCTION (ADDED ONLY)
+        function checkPincode() {
+            let pincode = document.getElementById("pincode").value;
+            let result = document.getElementById("delivery-result");
+
+            fetch("check_pincode.php", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/x-www-form-urlencoded"
+                    },
+                    body: "pincode=" + pincode
+                })
+                .then(res => res.text())
+                .then(data => {
+                    if (data === "available") {
+                        result.innerHTML = "✅ Delivery available";
+                        result.style.color = "green";
+                    } else {
+                        result.innerHTML = "❌ Not available";
+                        result.style.color = "red";
+                    }
+                });
         }
     </script>
 </body>
