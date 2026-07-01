@@ -2,7 +2,7 @@
 $servername = "localhost";
 $username = "root";
 $password = "";
-$database = "laddoo"; // apne database ka naam
+$database = "laddoo"; // apne database ka naam_
 
 $conn = mysqli_connect($servername, $username, $password, $database);
 

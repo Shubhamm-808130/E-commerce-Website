@@ -139,7 +139,7 @@
 
           <!-- Buttons -->
           <div class="flex gap-4">
-            <button onclick="addToCart(<?php echo $product['id']; ?>)" class="bg-black text-white px-6 py-3 rounded-xl btn-animate">Add to Cart</button>
+            <button onclick="addToCart(1)" class="bg-black text-white px-6 py-3 rounded-xl btn-animate">Add to Cart</button>
             <button onclick="buyNow()" class="bg-green-600 text-white px-6 py-3 rounded-xl btn-animate">Buy Now</button>
           </div>
         </div>
@@ -320,10 +320,11 @@
     });
   </script>
 
-
-  <!--  <script>
+<?php
+/*  <!--  <script>
     const basePrice = <?php echo $product['price']; ?>;
-  </script>  -->
+  </script>  --> */
+?>
 
 </body>
 

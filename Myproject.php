@@ -166,45 +166,69 @@ include 'config/db.php';
 
             <div class="slides" id="slidesWrapper">
 
-                <div class="slide" onclick="window.location.href='slideproduct.php'" style="background-color: yellow; cursor:pointer;">
-                    <img src="uploads/Product img/Motichoor laddu/360_F_114659226_qptdYH9G97BFOeOIDQ3J4uOy9JiE449k.jpg" class="left-img">
+                <?php
+                $slider = mysqli_query($conn, "
+    SELECT *
+    FROM sliders
+    WHERE status = 1
+    ORDER BY sort_order ASC
+");
 
-                    <div class="center-text">
-                        <p>this is the center text area between two images.</p>
+                if (mysqli_num_rows($slider) > 0) {
+
+                    while ($row = mysqli_fetch_assoc($slider)) {
+
+                        $leftImage  = !empty($row['left_image'])
+                            ? "Admin/uploads/" . $row['left_image']
+                            : "assets/images/no-image.png";
+
+                        $rightImage = !empty($row['right_image'])
+                            ? "Admin/uploads/" . $row['right_image']
+                            : "assets/images/no-image.png";
+
+                        $bgColor = !empty($row['bg_color'])
+                            ? $row['bg_color']
+                            : "#ffffff";
+                ?>
+
+                        <div class="slide"
+                            onclick="window.location.href='product.php?id=<?php echo $row['product_id']; ?>'"
+                            style="background-color: <?php echo $bgColor; ?>; cursor:pointer;">
+
+                            <img src="<?php echo $leftImage; ?>" class="left-img">
+
+                            <div class="center-text">
+
+                                <h2><?php echo htmlspecialchars($row['title']); ?></h2>
+
+                                <p><?php echo htmlspecialchars($row['description']); ?></p>
+
+                            </div>
+
+                            <img src="<?php echo $rightImage; ?>" class="right-img">
+
+                        </div>
+
+                    <?php
+                    }
+                } else {
+                    ?>
+
+                    <div class="slide" style="background:#f5f5f5;">
+
+                        <div class="center-text">
+
+                            <h2>No Slider Found</h2>
+
+                            <p>Please add slider from Admin Panel.</p>
+
+                        </div>
+
                     </div>
 
-                    <img src="uploads/Product img/Motichoor laddu/depositphotos_114509810-stock-photo-indian-sweets-bundi-laddu-or.jpg" class="right-img">
-                </div>
-
-                <div class="slide" onclick="window.location.href='slideproduct.php'" style="background-color: lightskyblue; cursor:pointer;">
-                    <img src="uploads/Product img/Motichoor laddu/360_F_614802940_yWmEJuNkUL93Bc0CjtFiJd7uriozeNr4.jpg" class="left-img">
-
-                    <div class="center-text">
-                        <p>this is the center text area between two images.</p>
-                    </div>
-
-                    <img src="uploads/Product img/Motichoor laddu/Motichoor-laddu-900x600.jpg" class="right-img">
-                </div>
-
-                <div class="slide" onclick="window.location.href='slideproduct.php'" style="background-color: lightseagreen; cursor:pointer;">
-                    <img src="uploads/Product img/Besan laddu/indian-sweet-besan-laddu-full-600nw-1736964029.webp" class="left-img">
-
-                    <div class="center-text">
-                        <p>this is the center text area between two images.</p>
-                    </div>
-
-                    <img src="uploads/Product img/Besan laddu/besan-ladoos-indian-sweets-600nw-1018347370.webp" class="right-img">
-                </div>
-
-                <div class="slide" onclick="window.location.href='slideproduct.php'" style="background-color: orange; cursor:pointer;">
-                    <img src="uploads/Product img/Besan laddu/istockphoto-1463562412-612x612.jpg" class="left-img">
-
-                    <div class="center-text">
-                        <p>this is the center text area between two images.</p>
-                    </div>
-
-                    <img src="uploads/Product img/Besan laddu/Besan_Laddu.webp" class="right-img">
-                </div>
+                <?php
+                }
+                ?>
 
             </div>
 

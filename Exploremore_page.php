@@ -208,7 +208,7 @@
     </div>
 
     <div class="card-box">
-      <img src="">
+      <img src="uploads/Product img/Mixed Dryfruits/pngtree-mixed-nuts-on-a-wooden-bowl-plate-png-image_10615263.png">
       <div class="card-content">
         <h5>Mixed Dry Fruits</h5>
         <p class="price">₹799</p>

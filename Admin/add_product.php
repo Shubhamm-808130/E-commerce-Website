@@ -6,7 +6,7 @@ if (isset($_POST['add'])) {
   $name = $_POST['name'];
   $price = $_POST['price'];
   $stock = $_POST['stock'];
-  $category = $_POST['category'];
+  $category_id = $_POST['category_id'];
   $offer_price = $_POST['offer_price'];
 
   // Image upload
@@ -14,9 +14,79 @@ if (isset($_POST['add'])) {
   $tmp = $_FILES['image']['tmp_name'];
   move_uploaded_file($tmp, "../Admin/uploads/" . $image);
 
-  $stmt = $conn->prepare("INSERT INTO products (name,price,stock,category,image,offer_price) VALUES (?,?,?,?,?,?)");
-  $stmt->bind_param("sdiisd", $name, $price, $stock, $category, $image, $offer_price);
+  $stmt = $conn->prepare("INSERT INTO products (name,price,stock,category_id,image,offer_price) VALUES (?,?,?,?,?,?)");
+  $stmt->bind_param("sdiisd", $name, $price, $stock, $category_id, $image, $offer_price);
   $stmt->execute();
+
+  // Product ID
+  $product_id = $conn->insert_id;
+
+  // Homepage Slider
+  if (isset($_POST['show_slider'])) {
+
+    // Slider Data
+    $slider_title = $_POST['slider_title'];
+    $slider_description = $_POST['slider_description'];
+    $bg_color = $_POST['bg_color'];
+    $sort_order = (int)$_POST['sort_order'];
+    $status = 1;
+
+    // Default Product Image
+    $left_image = $image;
+    $right_image = $image;
+
+    // Left Image Upload
+    if (!empty($_FILES['left_image']['name'])) {
+
+      $left_image = time() . "_" . $_FILES['left_image']['name'];
+
+      move_uploaded_file(
+        $_FILES['left_image']['tmp_name'],
+        "../Admin/uploads/" . $left_image
+      );
+    }
+
+    // Right Image Upload
+    if (!empty($_FILES['right_image']['name'])) {
+
+      $right_image = time() . "_" . $_FILES['right_image']['name'];
+
+      move_uploaded_file(
+        $_FILES['right_image']['tmp_name'],
+        "../Admin/uploads/" . $right_image
+      );
+    }
+
+    $slider = $conn->prepare("
+        INSERT INTO sliders
+        (
+            product_id,
+            title,
+            description,
+            left_image,
+            right_image,
+            bg_color,
+            sort_order,
+            status
+        )
+        VALUES
+        (?,?,?,?,?,?,?,?)
+    ");
+
+    $slider->bind_param(
+      "isssssii",
+      $product_id,
+      $slider_title,
+      $slider_description,
+      $left_image,
+      $right_image,
+      $bg_color,
+      $sort_order,
+      $status
+    );
+
+    $slider->execute();
+  }
 
   header("Location: products.php");
 }
@@ -105,9 +175,9 @@ if (isset($_POST['add'])) {
 
         <div class="col-md-6 mb-3">
           <label>Category</label>
-          <select name="category" class="form-control">
-            <option value="Sweets">Sweets</option>
-            <option value="Dry Fruits">Dry Fruits</option>
+          <select name="category_id" class="form-control">
+            <option value="1">Sweets</option>
+            <option value="2">Dry Fruits</option>
           </select>
         </div>
       </div>
@@ -116,6 +186,80 @@ if (isset($_POST['add'])) {
         <label>Product Image</label>
         <input type="file" name="image" class="form-control" onchange="previewImage(event)">
         <img id="preview" class="preview">
+      </div>
+
+      <hr>
+
+      <h5 class="mt-4 mb-3">🏠 Homepage Slider (Optional)</h5>
+
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox"
+          id="show_slider"
+          name="show_slider"
+          value="1">
+
+        <label class="form-check-label" for="show_slider">
+          Show this product on Homepage Slider
+        </label>
+      </div>
+
+      <div id="sliderFields" style="display:none;">
+
+        <div class="mb-3">
+          <label>Slider Title</label>
+          <input type="text"
+            name="slider_title"
+            class="form-control"
+            placeholder="Slider title">
+        </div>
+
+        <div class="mb-3">
+          <label>Slider Description</label>
+          <textarea
+            name="slider_description"
+            class="form-control"
+            rows="3"
+            placeholder="Slider description"></textarea>
+        </div>
+
+        <div class="row">
+
+          <div class="col-md-6 mb-3">
+            <label>Left Slider Image</label>
+            <input type="file"
+              name="left_image"
+              class="form-control">
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label>Right Slider Image</label>
+            <input type="file"
+              name="right_image"
+              class="form-control">
+          </div>
+
+        </div>
+
+        <div class="row">
+
+          <div class="col-md-6 mb-3">
+            <label>Background Color</label>
+            <input type="color"
+              name="bg_color"
+              class="form-control form-control-color"
+              value="#FFD700">
+          </div>
+
+          <div class="col-md-6 mb-3">
+            <label>Slider Order</label>
+            <input type="number"
+              name="sort_order"
+              class="form-control"
+              value="1">
+          </div>
+
+        </div>
+
       </div>
 
       <button name="add" class="btn btn-primary w-100">Add Product</button>
@@ -137,6 +281,28 @@ if (isset($_POST['add'])) {
       }
       reader.readAsDataURL(event.target.files[0]);
     }
+  </script>
+
+  <script>
+    const sliderCheckbox =
+      document.getElementById("show_slider");
+
+    const sliderFields =
+      document.getElementById("sliderFields");
+
+    sliderCheckbox.addEventListener("change", function() {
+
+      if (this.checked) {
+
+        sliderFields.style.display = "block";
+
+      } else {
+
+        sliderFields.style.display = "none";
+
+      }
+
+    });
   </script>
 
 </body>

@@ -255,6 +255,11 @@ body {
     border-radius: 8px;
 }
 
+.box:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 12px 25px rgba(0, 0, 0, 0.18);
+}
+
 .box p {
     margin: 10px 0;
     font-size: 1rem;
@@ -285,18 +290,19 @@ body {
     font-size: 1rem;
     border-radius: 6px;
     cursor: pointer;
-    transition: 0.3s;
+    transition: all 0.3s ease;
 }
 
 .buy-btn:hover {
     background: #388e3c;
+    transform: scale(1.08);
 }
 
 /* 🔥 FORCE FIX CART BUTTON */
 .cart-btn {
     background: #000000 !important;
     color: #0f0f0f !important;
-
+    transition: all 0.3s ease;
     border: none !important;
     outline: none !important;
     box-shadow: none !important;
@@ -312,11 +318,13 @@ body {
     justify-content: center;
 
     font-size: 18px;
+    transition: all 0.3s ease;
 }
 
 /* Hover */
 .cart-btn:hover {
     background: #ffbf00 !important;
+    transform: scale(1.08);
 }
 
 /* 🔥 EXTRA: remove weird border from button */

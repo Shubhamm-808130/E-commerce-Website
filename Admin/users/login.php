@@ -1,5 +1,5 @@
 <?php
-include("../config/db.php");
+include("../Laddoo/Admin/config/db.php");
 session_start();
 
 $msg = "";

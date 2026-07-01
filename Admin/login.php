@@ -4,6 +4,11 @@ include("../config/db.php");
 
 $msg = "";
 
+if (isset($_GET['reset']) && $_GET['reset'] === 'success') {
+  $msg = "Password reset successful. Please login with your new password.";
+  $msgType = "success";
+}
+
 if (isset($_POST['login'])) {
   $u = mysqli_real_escape_string($conn, $_POST['username']);
   $p = $_POST['password'];
@@ -17,7 +22,12 @@ if (isset($_POST['login'])) {
     exit();
   } else {
     $msg = "Invalid Admin Credentials";
+    $msgType = "danger";
   }
+}
+
+if (!isset($msgType)) {
+  $msgType = "danger";
 }
 ?>
 
@@ -102,7 +112,7 @@ if (isset($_POST['login'])) {
     <h3>Admin Panel</h3>
 
     <?php if ($msg) { ?>
-      <div class="alert alert-danger"><?php echo $msg; ?></div>
+      <div class="alert alert-<?php echo $msgType; ?>"><?php echo htmlspecialchars($msg); ?></div>
     <?php } ?>
 
     <form method="post">
@@ -110,6 +120,12 @@ if (isset($_POST['login'])) {
       <input class="form-control mb-3" type="password" name="password" placeholder="Password" required>
       <button class="btn btn-custom w-100" name="login">Login</button>
     </form>
+
+    <div class="text-center mt-3">
+      <a href="forgot_password.php" class="text-white text-decoration-none" style="font-size:14px; opacity:0.9;">
+        Forgot Password?
+      </a>
+    </div>
   </div>
 
 </body>
