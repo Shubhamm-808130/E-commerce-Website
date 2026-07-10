@@ -1,6 +1,6 @@
 <?php
-include("config/db.php");
-session_start();
+require_once __DIR__ . '/config/db.php';
+include_once __DIR__ . '/config/session.php';
 
 $msg = "";
 

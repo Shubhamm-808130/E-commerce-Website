@@ -1,6 +1,6 @@
 <?php
-session_start();
-include("../config/db.php");
+include_once __DIR__ . '/../config/session.php';
+require_once __DIR__ . '/config/db.php';
 
 // login check
 if (!isset($_SESSION['admin'])) {
@@ -47,6 +47,7 @@ if (isset($_POST['change'])) {
 <head>
   <title>Change Password</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/dark_mode.css" rel="stylesheet">
 </head>
 
 <body class="bg-dark text-white">
@@ -71,6 +72,7 @@ if (isset($_POST['change'])) {
     </div>
   </div>
 
+  <script src="assets/dark_mode.js"></script>
 </body>
 
 </html>

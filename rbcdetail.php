@@ -1,3 +1,8 @@
+<?php include("includes/header.php");
+if (!isset($conn)) {
+  require_once __DIR__ . '/config/db.php';
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -26,233 +31,399 @@
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
       gap: 30px;
       padding: 40px 20px;
+      max-width: 1200px;
+      margin: 0 auto;
     }
 
     .product-card {
       background: #fff;
-      padding: 15px;
-      border-radius: 10px;
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 12px;
       text-align: center;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-      transition: transform 0.3s ease;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
 
     .product-card:hover {
-      transform: translateY(-5px);
+      transform: translateY(-6px);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.12);
     }
 
     .product-card img {
-      max-width: 100%;
+      width: 100%;
+      height: 210px;
+      object-fit: cover;
       border-radius: 10px;
       margin-bottom: 15px;
+      background-color: #fafafa;
     }
 
     .product-card h3 {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       margin-bottom: 10px;
-      color: #d35400;
+      color: #333;
+      font-weight: bold;
     }
 
     .product-card p {
       font-size: 0.95rem;
       margin-bottom: 15px;
       color: #555;
+      flex-grow: 1;
     }
 
-    .product-card button {
-      background: #ff4d4d;
-      border: none;
-      padding: 10px 20px;
-      font-size: 1rem;
+    .product-card .price {
+      color: #e91e63;
       font-weight: bold;
-      color: #fff;
-      border-radius: 5px;
-      cursor: pointer;
-      transition: background 0.3s ease;
+      font-size: 1.2rem;
+      margin-bottom: 15px;
     }
 
-    .product-card button:hover {
-      background: #cc0000;
+    .product-card .stock {
+      color: #e53935;
+      font-weight: bold;
+      font-size: 0.88rem;
+      margin-bottom: 10px;
     }
 
-    /* ===== SUGGESTION BOX ===== */
-    .suggestion-box {
-      margin: 40px 20px;
-      padding: 20px;
-      background: #ffe6e6;
-      border-radius: 10px;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-    }
-
-    .suggestion-box h2 {
-      margin-bottom: 20px;
-      font-size: 1.5rem;
-      color: #d35400;
-      text-align: center;
-    }
-
-    .suggestion-items {
+    /* ===== BUTTONS ===== */
+    .sbs-btn-group {
       display: flex;
-      flex-wrap: wrap;
-      gap: 20px;
+      gap: 15px;
       justify-content: center;
-    }
-
-    .suggestion-item {
-      flex: 1 1 200px;
-      max-width: 200px;
-      text-align: center;
-      transition: transform 0.3s ease;
-    }
-
-    .suggestion-item:hover {
-      transform: scale(1.05);
-    }
-
-    .suggestion-item img {
+      align-items: center;
+      margin-top: 10px;
       width: 100%;
+    }
+
+    .sbs-buy-btn {
+      background: #4caf50;
+      color: white;
+      border: none;
+      padding: 10px 22px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-decoration: none;
+    }
+
+    .sbs-buy-btn:hover {
+      background: #388e3c;
+      transform: scale(1.06);
+    }
+
+    .sbs-cart-btn {
+      background: #000;
+      color: #fff;
+      border: none;
+      width: 44px;
+      height: 42px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      transition: all 0.3s ease;
+    }
+
+    .sbs-cart-btn:hover {
+      background: #000;
+    }
+
+    /* ===== TITLE ===== */
+    .combo-title-section {
+      text-align: center;
+      margin-top: 40px;
+    }
+
+    .combo-title {
+      font-size: 26px;
+      color: #d2691e;
+      font-weight: bold;
+      position: relative;
+      display: inline-block;
+    }
+
+    .combo-title::after {
+      content: "";
+      display: block;
+      width: 80px;
+      height: 3px;
+      background-color: #ffcc66;
+      margin: 8px auto 0;
+      border-radius: 2px;
+    }
+
+    /* ===== RECENTLY VIEWED & SUGGESTED PRODUCTS ===== */
+    .similar-section {
+      max-width: 1200px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    .similar-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px 28px;
+      box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    .similar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .similar-header h2 {
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #333;
+      margin: 0;
+    }
+
+    .scroll-arrows {
+      display: flex;
+      gap: 8px;
+    }
+
+    .scroll-arrow {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid #e2e8f0;
+      background: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s;
+      color: #555;
+    }
+
+    .scroll-arrow:hover {
+      background: #4caf50;
+      border-color: #4caf50;
+      color: #fff;
+      transform: scale(1.08);
+    }
+
+    .product-scroll {
+      display: flex;
+      gap: 18px;
+      overflow-x: auto;
+      scroll-behavior: smooth;
+      padding: 8px 0 12px;
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .product-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .sim-product-card {
+      flex: 0 0 195px;
+      background: #fafbfc;
+      border-radius: 14px;
+      border: 1px solid #f0f0f0;
+      padding: 14px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .sim-product-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.1);
+      border-color: #d0d0d0;
+    }
+
+    .sim-product-card img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
       border-radius: 10px;
       margin-bottom: 10px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+      background: #f5f5f5;
     }
 
-    .suggestion-item p {
-      font-size: 1rem;
+    .sim-name {
+      font-size: 14px;
+      font-weight: 600;
       color: #333;
+      margin-bottom: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .suggestion-item a {
-      text-decoration: none;
-      color: inherit;
-      display: block;
+    .sim-price {
+      font-size: 15px;
+      font-weight: 700;
+      color: #5a67d8;
     }
   </style>
 </head>
 
 <body>
 
-  <!-- ===== HEADER ===== -->
-  <?php include("includes/header.php"); ?>
+  <div class="combo-title-section">
+    <h2 class="combo-title">Raksha Bandhan Collection</h2>
+  </div>
 
   <!-- ===== PRODUCT GRID ===== -->
   <section class="product-grid">
+    <?php
+    $productIds = [118, 119, 120, 121, 122, 123, 124, 125]; // Raksha Bandhan product IDs
+    $idList = implode(',', array_map('intval', $productIds));
+    $query = "SELECT * FROM products WHERE status = 1 AND id IN ($idList) ORDER BY FIELD(id, $idList)";
+    $result = $conn->query($query);
 
-    <div class="product-card">
-      <img src="images/rakhi1.jpg" alt="">
-      <h3>Rakhi Sweet Combo</h3>
-      <p>Rakhi with Kaju Katli & Motichoor Laddoo.</p>
-      <button>Add to Cart</button>
-    </div>
+    if ($result && $result->num_rows > 0):
+      while ($product = $result->fetch_assoc()):
+        $image = "Admin/uploads/" . $product['image'];
+        $price = (!empty($product['offer_price']) && $product['offer_price'] > 0) ? $product['offer_price'] : $product['price'];
+        $outOfStock = ($product['stock'] <= 0);
+    ?>
+        <div class="product-card">
+          <img src="<?php echo $image; ?>" alt="<?php echo htmlspecialchars($product['name']); ?>">
+          <h3><?php echo htmlspecialchars($product['name']); ?></h3>
+          <p><?php echo htmlspecialchars($product['description']); ?></p>
+          <div class="price">₹<?php echo $price; ?></div>
 
-    <div class="product-card">
-      <img src="images/rakhi2.jpg" alt="">
-      <h3>Brother Special Box</h3>
-      <p>Premium Rakhi with Dry Fruits & Chocolates.</p>
-      <button>Add to Cart</button>
-    </div>
+          <?php if ($outOfStock): ?>
+            <p class="stock">Out of Stock</p>
+          <?php endif; ?>
 
-    <div class="product-card">
-      <img src="images/rakhi3.jpg" alt="">
-      <h3>Elegant Rakhi Hamper</h3>
-      <p>Designer Rakhi with Assorted Sweets.</p>
-      <button>Add to Cart</button>
-    </div>
+          <div class="sbs-btn-group">
+            <!-- BUY NOW -->
+            <a href="product.php?id=<?php echo $product['id']; ?>" style="text-decoration:none;">
+              <button class="sbs-buy-btn" <?php if ($outOfStock) echo 'disabled'; ?>>
+                Buy Now
+              </button>
+            </a>
 
-    <!-- NEW ITEMS START -->
-
-    <div class="product-card">
-      <img src="images/rakhi4.jpg" alt="">
-      <h3>Luxury Rakhi Box</h3>
-      <p>Premium Rakhi with Cashew, Almond & Pistachio mix.</p>
-      <button>Add to Cart</button>
-    </div>
-
-    <div class="product-card">
-      <img src="images/rakhi5.jpg" alt="">
-      <h3>Chocolate Rakhi Delight</h3>
-      <p>Rakhi with assorted chocolates & sweets.</p>
-      <button>Add to Cart</button>
-    </div>
-
-    <div class="product-card">
-      <img src="images/rakhi6.jpg" alt="">
-      <h3>Dry Fruit Rakhi Pack</h3>
-      <p>Healthy gift with Almonds, Cashews & Raisins.</p>
-      <button>Add to Cart</button>
-    </div>
-
-    <div class="product-card">
-      <img src="images/rakhi7.jpg" alt="">
-      <h3>Kids Rakhi Combo</h3>
-      <p>Cartoon Rakhi with chocolates & candies.</p>
-      <button>Add to Cart</button>
-    </div>
-
-    <div class="product-card">
-      <img src="images/rakhi8.jpg" alt="">
-      <h3>Designer Rakhi Set</h3>
-      <p>2 Designer Rakhis with sweet box.</p>
-      <button>Add to Cart</button>
-    </div>
-
-    <div class="product-card">
-      <img src="images/rakhi9.jpg" alt="">
-      <h3>Silver Rakhi Premium</h3>
-      <p>Silver plated Rakhi with luxury sweet box.</p>
-      <button>Add to Cart</button>
-    </div>
-
-    <div class="product-card">
-      <img src="images/rakhi10.jpg" alt="">
-      <h3>Family Rakhi Pack</h3>
-      <p>Set of 5 rakhis with sweets & dry fruits.</p>
-      <button>Add to Cart</button>
-    </div>
-
-    <div class="product-card">
-      <img src="images/rakhi11.jpg" alt="">
-      <h3>Traditional Rakhi Box</h3>
-      <p>Classic Rakhi with Besan Laddoo.</p>
-      <button>Add to Cart</button>
-    </div>
-
-    <div class="product-card">
-      <img src="images/rakhi12.jpg" alt="">
-      <h3>Mini Rakhi Gift</h3>
-      <p>Budget friendly Rakhi with small sweet box.</p>
-      <button>Add to Cart</button>
-    </div>
-
+            <!-- ADD TO CART -->
+            <form action="add-to-cart.php" method="POST" style="margin:0;">
+              <input type="hidden" name="product_id" value="<?php echo $product['id']; ?>">
+              <button type="submit" class="sbs-cart-btn" <?php if ($outOfStock) echo 'disabled'; ?>>
+                🛒
+              </button>
+            </form>
+          </div>
+        </div>
+      <?php
+      endwhile;
+    else:
+      ?>
+      <p class="no-products">🎁 Products coming soon! Stay tuned.</p>
+    <?php endif; ?>
   </section>
 
-  <!-- ===== SUGGESTION BOX ===== -->
-  <section class="suggestion-box">
-    <h2>You May Also Like</h2>
-    <div class="suggestion-items">
+  <!-- ===== RECENTLY VIEWED PRODUCTS ===== -->
+  <?php
+  $recent_products = [];
+  if (isset($_SESSION['recently_viewed']) && !empty($_SESSION['recently_viewed'])) {
+    $ids_str = implode(',', array_map('intval', $_SESSION['recently_viewed']));
+    $recent_result = $conn->query("SELECT * FROM products WHERE id IN ($ids_str) AND status=1 LIMIT 7");
+    if ($recent_result) {
+      while ($rp = $recent_result->fetch_assoc()) {
+        $recent_products[] = $rp;
+      }
+    }
+  }
 
-      <div class="suggestion-item">
-        <a href="bcdetail.php">
-          <img src="images/suggestion1.jpg" alt="Best Combo">
-          <p>Best Combo Packs</p>
-        </a>
+  if (!empty($recent_products)) {
+  ?>
+    <div class="similar-section">
+      <div class="similar-card">
+        <div class="similar-header">
+          <h2>🕐 Recently Viewed</h2>
+          <div class="scroll-arrows">
+            <button class="scroll-arrow" onclick="scrollRecent(-1)">❮</button>
+            <button class="scroll-arrow" onclick="scrollRecent(1)">❯</button>
+          </div>
+        </div>
+
+        <div class="product-scroll" id="recentScroll">
+          <?php foreach ($recent_products as $ritem) { ?>
+            <div class="sim-product-card" onclick="window.location.href='product.php?id=<?php echo $ritem['id']; ?>'">
+              <img src="Admin/uploads/<?php echo $ritem['image']; ?>" alt="<?php echo htmlspecialchars($ritem['name']); ?>">
+              <div class="sim-name"><?php echo htmlspecialchars($ritem['name']); ?></div>
+              <div class="sim-price">₹<?php echo $ritem['price']; ?></div>
+            </div>
+          <?php } ?>
+        </div>
       </div>
-
-      <div class="suggestion-item">
-        <a href="dsdetail.php">
-          <img src="images/suggestion3.jpg" alt="Diwali">
-          <p>Diwali Special</p>
-        </a>
-      </div>
-
-      <div class="suggestion-item">
-        <a href="hndetail.php">
-          <img src="images/suggestion4.jpg" alt="Healthy">
-          <p>Healthy Collection</p>
-        </a>
-      </div>
-
     </div>
-  </section>
+  <?php } ?>
+
+  <!-- ===== SUGGESTED PRODUCTS (You May Also Like) ===== -->
+  <div class="similar-section">
+    <div class="similar-card">
+      <div class="similar-header">
+        <h2>🛍️ Suggested Products</h2>
+        <div class="scroll-arrows">
+          <button class="scroll-arrow" onclick="scrollSuggest(-1)">❮</button>
+          <button class="scroll-arrow" onclick="scrollSuggest(1)">❯</button>
+        </div>
+      </div>
+
+      <div class="product-scroll" id="suggestScroll">
+        <?php
+        // Fetch random active products as suggestions, excluding rakhi products (118 to 125)
+        $sugQuery = "SELECT * FROM products WHERE status = 1 AND id NOT IN (118, 119, 120, 121, 122, 123, 124, 125) ORDER BY RAND() LIMIT 8";
+        $sugResult = $conn->query($sugQuery);
+        if ($sugResult && $sugResult->num_rows > 0) {
+          while ($sug = $sugResult->fetch_assoc()) {
+            $sugImage = "Admin/uploads/" . $sug['image'];
+        ?>
+            <div class="sim-product-card" onclick="window.location.href='product.php?id=<?php echo $sug['id']; ?>'">
+              <img src="<?php echo $sugImage; ?>" alt="<?php echo htmlspecialchars($sug['name']); ?>">
+              <div class="sim-name"><?php echo htmlspecialchars($sug['name']); ?></div>
+              <div class="sim-price">₹<?php echo $sug['price']; ?></div>
+            </div>
+        <?php
+          }
+        }
+        ?>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function scrollRecent(direction) {
+      const container = document.getElementById('recentScroll');
+      if (container) {
+        container.scrollBy({
+          left: direction * 300,
+          behavior: 'smooth'
+        });
+      }
+    }
+
+    function scrollSuggest(direction) {
+      const container = document.getElementById('suggestScroll');
+      if (container) {
+        container.scrollBy({
+          left: direction * 300,
+          behavior: 'smooth'
+        });
+      }
+    }
+  </script>
 
   <!-- ===== FOOTER ===== -->
   <?php include("includes/footer.php"); ?>

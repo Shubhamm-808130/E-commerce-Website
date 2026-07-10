@@ -1,6 +1,6 @@
 <?php
-include '../config/db.php';
-session_start();
+require_once __DIR__ . '/config/db.php';
+include_once __DIR__ . '/../config/session.php';
 
 if (!isset($_SESSION['admin'])) {
   header("Location: login.php");
@@ -26,6 +26,9 @@ $result = $conn->query("
 
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="assets/dark_mode.css" rel="stylesheet">
+  <script src="assets/dark_mode.js"></script>
+
 
   <style>
     body {
@@ -99,9 +102,19 @@ $result = $conn->query("
 
     <h5>📦 Product Management</h5>
 
-    <a href="add_product.php" class="btn btn-primary">
-      <i class="bi bi-plus"></i> Add Product
-    </a>
+    <div class="d-flex align-items-center gap-3">
+      <div class="dark-toggle-wrap">
+        <i class="bi bi-sun"></i>
+        <div class="dark-toggle" id="darkToggle" onclick="handleDarkToggle()">
+          <div class="knob"></div>
+        </div>
+        <i class="bi bi-moon-stars"></i>
+      </div>
+
+      <a href="add_product.php" class="btn btn-primary">
+        <i class="bi bi-plus"></i> Add Product
+      </a>
+    </div>
 
   </div>
 
@@ -206,6 +219,14 @@ $result = $conn->query("
         row.style.display = row.innerText.toLowerCase().includes(value) ? "" : "none";
       });
     });
+
+    // Dark mode toggle (applies site-wide via localStorage — see assets/dark-mode.js)
+    function handleDarkToggle() {
+      const nowOn = !window.isAdminDarkMode();
+      window.setAdminDarkMode(nowOn);
+      document.getElementById("darkToggle").classList.toggle("on", nowOn);
+    }
+    document.getElementById("darkToggle").classList.toggle("on", window.isAdminDarkMode());
   </script>
 
 </body>

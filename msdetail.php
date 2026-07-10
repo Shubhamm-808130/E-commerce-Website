@@ -1,3 +1,8 @@
+<?php include("includes/header.php");
+if (!isset($conn)) {
+  require_once __DIR__ . '/config/db.php';
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -6,108 +11,421 @@
   <title>Makar Sankranti & Lohri - Laddoo</title>
   <link rel="stylesheet" href="assets/css/footer.css">
   <style>
-    /* ===== RESET ===== */
-    * {
+    body {
+      font-family: Arial, sans-serif;
       margin: 0;
       padding: 0;
-      box-sizing: border-box;
-      font-family: Arial, sans-serif;
-    }
-
-    body {
       background: #fdfdfd;
-      color: #333;
-      line-height: 1.6;
     }
 
+    .ms-section {
+      margin: 40px auto;
+      padding: 20px;
+      max-width: 1200px;
+    }
 
-    /* ===== PRODUCT DETAIL ===== */
-    .product-detail {
+    .ms-title {
+      font-size: 26px;
+      margin-bottom: 25px;
+      text-align: center;
+      color: #d2691e;
+      position: relative;
+      display: block;
+      font-weight: bold;
+    }
+
+    .ms-title::after {
+      content: "";
+      display: block;
+      width: 100px;
+      height: 3px;
+      background-color: #ffcc66;
+      margin: 10px auto 0;
+      border-radius: 2px;
+    }
+
+    .product-container {
       display: flex;
+      justify-content: center;
       flex-wrap: wrap;
-      gap: 30px;
+      gap: 40px;
+      margin-top: 30px;
+      margin-bottom: 50px;
+    }
+
+    .product-item {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 12px;
+      width: 280px;
+      padding: 20px;
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .product-item:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.12);
+    }
+
+    .product-item img {
+      width: 100%;
+      height: 210px;
+      object-fit: cover;
+      border-radius: 10px;
+      background-color: #fafafa;
+    }
+
+    .product-item h4 {
+      margin: 15px 0 8px;
+      font-size: 1.15rem;
+      color: #333;
+      font-weight: bold;
+    }
+
+    .product-item .sbs-price {
+      color: #e91e63;
+      font-weight: bold;
+      font-size: 1.2rem;
+      margin: 8px 0 15px;
+    }
+
+    .product-item .sbs-stock {
+      color: #e53935;
+      font-weight: bold;
+      font-size: 0.88rem;
+      margin-bottom: 10px;
+    }
+
+    /* ===== BUTTONS ===== */
+    .sbs-btn-group {
+      display: flex;
+      gap: 15px;
       justify-content: center;
       align-items: center;
-      padding: 40px 20px;
+      margin-top: 10px;
     }
 
-    .product-detail img {
-      max-width: 400px;
-      width: 100%;
-      border-radius: 10px;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    .sbs-buy-btn {
+      background: #4caf50;
+      color: white;
+      border: none;
+      padding: 10px 22px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-decoration: none;
     }
 
-    .product-info {
-      max-width: 500px;
+    .sbs-buy-btn:hover {
+      background: #388e3c;
+      transform: scale(1.06);
     }
 
-    .product-info h2 {
-      font-size: 2rem;
-      margin-bottom: 15px;
-      color: #d35400;
+    .sbs-cart-btn {
+      background: #000;
+      color: #fff;
+      border: none;
+      width: 44px;
+      height: 42px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      transition: all 0.3s ease;
     }
 
-    .product-info p {
-      margin-bottom: 20px;
+    .sbs-cart-btn:hover {
+      background: #000;
+      transform: scale(1.08);
+    }
+
+    .sbs-buy-btn:disabled,
+    .sbs-cart-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .no-products {
+      text-align: center;
+      color: #999;
       font-size: 1.1rem;
+      padding: 40px 0;
+      font-style: italic;
+      width: 100%;
+    }
+
+    /* ===== RECENTLY VIEWED ===== */
+    .similar-section {
+      max-width: 1200px;
+      margin: 40px auto;
+      padding: 0 20px;
+    }
+
+    .similar-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px 28px;
+      box-shadow: 0 2px 16px rgba(0, 0, 0, 0.06);
+    }
+
+    .similar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .similar-header h2 {
+      font-size: 20px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #333;
+      margin: 0;
+    }
+
+    .scroll-arrows {
+      display: flex;
+      gap: 8px;
+    }
+
+    .scroll-arrow {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid #e2e8f0;
+      background: #fff;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s;
       color: #555;
     }
 
-    .product-info button {
-      background: #ffcc33;
-      border: none;
-      padding: 12px 25px;
-      font-size: 1rem;
-      font-weight: bold;
-      color: #222;
-      border-radius: 5px;
+    .scroll-arrow:hover {
+      background: #4caf50;
+      border-color: #4caf50;
+      color: #fff;
+      transform: scale(1.08);
+    }
+
+    .product-scroll {
+      display: flex;
+      gap: 18px;
+      overflow-x: auto;
+      scroll-behavior: smooth;
+      padding: 8px 0 12px;
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .product-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .sim-product-card {
+      flex: 0 0 195px;
+      background: #fafbfc;
+      border-radius: 14px;
+      border: 1px solid #f0f0f0;
+      padding: 14px;
+      text-align: center;
       cursor: pointer;
-      transition: background 0.3s ease;
+      transition: all 0.3s ease;
     }
 
-    .product-info button:hover {
-      background: #f39c12;
+    .sim-product-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.1);
+      border-color: #d0d0d0;
     }
 
-    /* ===== RESPONSIVE ===== */
-    @media (max-width: 768px) {
-      .navbar ul {
-        flex-direction: column;
-        gap: 10px;
-      }
-
-      .product-detail {
-        flex-direction: column;
-        text-align: center;
-      }
-
-      .product-info {
-        max-width: 100%;
-      }
+    .sim-product-card img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background: #f5f5f5;
     }
+
+    .sim-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sim-price {
+      font-size: 15px;
+      font-weight: 700;
+      color: #5a67d8;
+    }
+
+    /* suggestion-box removed */
   </style>
 </head>
 
 <body>
 
-  <!-- Header -->
-  <?php include("includes/header.php"); ?>
+  <main class="ms-section">
+    <h2 class="ms-title">Makar Sankranti & Lohri Collection</h2>
+    <div class="product-container">
+      <?php
+      $productIds = [111, 113]; // Til Laddoo (111), Til-Gud ki Rewadi (113)
+      $idList = implode(',', array_map('intval', $productIds));
+      $query = "SELECT * FROM products WHERE status = 1 AND id IN ($idList) ORDER BY FIELD(id, $idList)";
+      $result = $conn->query($query);
 
-  <!-- Main -->
-  <main>
-    <section class="product-detail">
-      <img src="1000_F_185988595_WUpbomLjKKxyjuDrsWnOxqusYNN9d9V.jpg" alt="Makar Sankranti & Lohri">
-      <div class="product-info">
-        <h2>Makar Sankranti & Lohri Collection</h2>
-        <p>Celebrate this festive season with authentic laddoos, til sweets, and more.</p>
-        <button>Add to Cart</button>
-      </div>
-    </section>
+      if ($result && $result->num_rows > 0):
+        while ($product = $result->fetch_assoc()):
+          $image = "Admin/uploads/" . $product['image'];
+          $price = (!empty($product['offer_price']) && $product['offer_price'] > 0) ? $product['offer_price'] : $product['price'];
+          $outOfStock = ($product['stock'] <= 0);
+      ?>
+          <div class="product-item">
+            <img src="<?php echo $image; ?>" alt="<?php echo htmlspecialchars($product['name']); ?>">
+            <h4><?php echo htmlspecialchars($product['name']); ?></h4>
+            <p class="sbs-price">₹<?php echo $price; ?></p>
+
+            <?php if ($outOfStock): ?>
+              <p class="sbs-stock">Out of Stock</p>
+            <?php endif; ?>
+
+            <div class="sbs-btn-group">
+              <!-- BUY NOW -->
+              <a href="product.php?id=<?php echo $product['id']; ?>" style="text-decoration:none;">
+                <button class="sbs-buy-btn" <?php if ($outOfStock) echo 'disabled'; ?>>
+                  Buy Now
+                </button>
+              </a>
+
+              <!-- ADD TO CART -->
+              <form action="add-to-cart.php" method="POST" style="margin:0;">
+                <input type="hidden" name="product_id" value="<?php echo $product['id']; ?>">
+                <button type="submit" class="sbs-cart-btn" <?php if ($outOfStock) echo 'disabled'; ?>>
+                  🛒
+                </button>
+              </form>
+            </div>
+          </div>
+        <?php
+        endwhile;
+      else:
+        ?>
+        <p class="no-products">🎁 Products coming soon! Stay tuned.</p>
+      <?php endif; ?>
+    </div>
   </main>
+
+  <!-- ===== RECENTLY VIEWED PRODUCTS ===== -->
+  <?php
+  $recent_products = [];
+  if (isset($_SESSION['recently_viewed']) && !empty($_SESSION['recently_viewed'])) {
+    $ids_str = implode(',', array_map('intval', $_SESSION['recently_viewed']));
+    $recent_result = $conn->query("SELECT * FROM products WHERE id IN ($ids_str) AND status=1 LIMIT 7");
+    if ($recent_result) {
+      while ($rp = $recent_result->fetch_assoc()) {
+        $recent_products[] = $rp;
+      }
+    }
+  }
+
+  if (!empty($recent_products)) {
+  ?>
+    <div class="similar-section">
+      <div class="similar-card">
+        <div class="similar-header">
+          <h2>🕐 Recently Viewed</h2>
+          <div class="scroll-arrows">
+            <button class="scroll-arrow" onclick="scrollRecent(-1)">❮</button>
+            <button class="scroll-arrow" onclick="scrollRecent(1)">❯</button>
+          </div>
+        </div>
+
+        <div class="product-scroll" id="recentScroll">
+          <?php foreach ($recent_products as $ritem) { ?>
+            <div class="sim-product-card" onclick="window.location.href='product.php?id=<?php echo $ritem['id']; ?>'">
+              <img src="Admin/uploads/<?php echo $ritem['image']; ?>" alt="<?php echo htmlspecialchars($ritem['name']); ?>">
+              <div class="sim-name"><?php echo htmlspecialchars($ritem['name']); ?></div>
+              <div class="sim-price">₹<?php echo $ritem['price']; ?></div>
+            </div>
+          <?php } ?>
+        </div>
+      </div>
+    </div>
+  <?php } ?>
+
+  <!-- ===== SUGGESTED PRODUCTS (You May Also Like) ===== -->
+  <div class="similar-section">
+    <div class="similar-card">
+      <div class="similar-header">
+        <h2>🛍️ Suggested Products</h2>
+        <div class="scroll-arrows">
+          <button class="scroll-arrow" onclick="scrollSuggest(-1)">❮</button>
+          <button class="scroll-arrow" onclick="scrollSuggest(1)">❯</button>
+        </div>
+      </div>
+
+      <div class="product-scroll" id="suggestScroll">
+        <?php
+        // Fetch random active products as suggestions, excluding current page products (111, 113)
+        $sugQuery = "SELECT * FROM products WHERE status = 1 AND id NOT IN (111, 113) ORDER BY RAND() LIMIT 8";
+        $sugResult = $conn->query($sugQuery);
+        if ($sugResult && $sugResult->num_rows > 0) {
+          while ($sug = $sugResult->fetch_assoc()) {
+            $sugImage = "Admin/uploads/" . $sug['image'];
+        ?>
+            <div class="sim-product-card" onclick="window.location.href='product.php?id=<?php echo $sug['id']; ?>'">
+              <img src="<?php echo $sugImage; ?>" alt="<?php echo htmlspecialchars($sug['name']); ?>">
+              <div class="sim-name"><?php echo htmlspecialchars($sug['name']); ?></div>
+              <div class="sim-price">₹<?php echo $sug['price']; ?></div>
+            </div>
+        <?php
+          }
+        }
+        ?>
+      </div>
+    </div>
+  </div>
 
   <!-- Footer -->
   <?php include("includes/footer.php"); ?>
+
+  <script>
+    function scrollRecent(direction) {
+      const container = document.getElementById('recentScroll');
+      if (container) {
+        container.scrollBy({
+          left: direction * 300,
+          behavior: 'smooth'
+        });
+      }
+    }
+
+    function scrollSuggest(direction) {
+      const container = document.getElementById('suggestScroll');
+      if (container) {
+        container.scrollBy({
+          left: direction * 300,
+          behavior: 'smooth'
+        });
+      }
+    }
+  </script>
 
 </body>
 

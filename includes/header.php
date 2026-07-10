@@ -1,7 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-  session_start();
-}
+include_once __DIR__ . '/../config/session.php';
 
 include(__DIR__ . "/../config/db.php"); // ✅ DB connection
 
@@ -165,46 +163,60 @@ $current_page = basename($_SERVER['PHP_SELF']); // ✅ ADD KIYA
 
       if (!searchInput || !suggestionsBox) return;
 
+      let debounceTimer = null;
+
       searchInput.addEventListener("keyup", function(e) {
 
         let query = this.value.trim();
 
         if (e.key === "Enter") {
-          window.location.href = "/Laddoo/search.php?q=" + query;
+          window.location.href = "search_results.php?q=" + encodeURIComponent(query);
           return;
         }
+
+        clearTimeout(debounceTimer);
 
         if (query === "") {
           suggestionsBox.style.display = "none";
           return;
         }
 
-        fetch("/Laddoo/search.php?q=" + query)
-          .then(res => res.json())
-          .then(data => {
+        debounceTimer = setTimeout(() => {
+          fetch("search.php?q=" + encodeURIComponent(query))
+            .then(res => res.json())
+            .then(data => {
 
-            suggestionsBox.innerHTML = "";
+              suggestionsBox.innerHTML = "";
 
-            if (data.length === 0) {
+              if (data.length === 0) {
+                suggestionsBox.style.display = "none";
+                return;
+              }
+
+              suggestionsBox.style.display = "block";
+
+              data.forEach(product => {
+                let div = document.createElement("div");
+                div.classList.add("suggestion-item");
+
+                div.innerHTML = `
+                  <img src="${product.image}" width="36" height="36" style="object-fit:cover;">
+                  <span>${product.name}</span>
+                  <span style="margin-left:auto; color:#888;">₹${product.price}</span>
+                `;
+
+                div.onclick = () => {
+                  window.location.href = "product.php?id=" + product.id;
+                };
+
+                suggestionsBox.appendChild(div);
+              });
+
+            })
+            .catch(() => {
               suggestionsBox.style.display = "none";
-              return;
-            }
-
-            suggestionsBox.style.display = "block";
-
-            data.forEach(product => {
-              let div = document.createElement("div");
-              div.classList.add("suggestion-item");
-              div.textContent = product.name;
-
-              div.onclick = () => {
-                window.location.href = "/Laddoo/search-results.php?id=" + product.id;
-              };
-
-              suggestionsBox.appendChild(div);
             });
-
-          });
+        }, 200);
       });
 
       document.addEventListener("click", function(e) {

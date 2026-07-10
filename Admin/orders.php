@@ -1,5 +1,12 @@
 <?php
-include '../config/db.php';
+include_once __DIR__ . '/../config/session.php';
+require_once __DIR__ . '/config/db.php';
+
+// Only logged-in admin can view orders
+if (!isset($_SESSION['admin'])) {
+  header("Location: login.php");
+  exit;
+}
 
 // FETCH ORDERS WITH USER NAME
 $result = $conn->query("
@@ -19,6 +26,9 @@ $result = $conn->query("
 
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="assets/dark_mode.css" rel="stylesheet">
+  <script src="assets/dark_mode.js"></script>
+
 
   <style>
     body {
@@ -64,6 +74,14 @@ $result = $conn->query("
       <i class="bi bi-arrow-left"></i> Back
     </a>
     <h5 class="mb-0">📦 Orders Management</h5>
+
+    <div class="dark-toggle-wrap">
+      <i class="bi bi-sun"></i>
+      <div class="dark-toggle" id="darkToggle" onclick="handleDarkToggle()">
+        <div class="knob"></div>
+      </div>
+      <i class="bi bi-moon-stars"></i>
+    </div>
   </div>
 
   <div class="container mt-4">
@@ -101,22 +119,24 @@ $result = $conn->query("
                   <!-- USER -->
                   <td>
                     <i class="bi bi-person-circle"></i>
-                    <?= $row['name'] ?? 'Guest'; ?>
+                    <?= htmlspecialchars($row['name'] ?? 'Guest'); ?>
                   </td>
 
                   <!-- PRODUCTS -->
                   <td>
                     <?php
-                    $items = $conn->query(
-                      "
-                  SELECT oi.*, p.name 
-                  FROM order_items oi
-                  JOIN products p ON oi.product_id = p.id
-                  WHERE oi.order_id = " . $row['order_id']
+                    $itemStmt = $conn->prepare(
+                      "SELECT oi.*, p.name
+                       FROM order_items oi
+                       JOIN products p ON oi.product_id = p.id
+                       WHERE oi.order_id = ?"
                     );
+                    $itemStmt->bind_param("i", $row['order_id']);
+                    $itemStmt->execute();
+                    $items = $itemStmt->get_result();
 
                     while ($item = $items->fetch_assoc()) {
-                      echo "<div>" . $item['name'] . " (" . $item['quantity'] . ")</div>";
+                      echo "<div>" . htmlspecialchars($item['name']) . " (" . (int) $item['quantity'] . ")</div>";
                     }
                     ?>
                   </td>
@@ -124,19 +144,18 @@ $result = $conn->query("
                   <!-- ADDRESS (NEW) -->
                   <td>
                     <?php
-                    $addr = $conn->query(
-                      "
-                  SELECT * FROM order_addresses 
-                  WHERE order_id = " . $row['order_id']
-                    );
+                    $addrStmt = $conn->prepare("SELECT * FROM order_addresses WHERE order_id = ?");
+                    $addrStmt->bind_param("i", $row['order_id']);
+                    $addrStmt->execute();
+                    $addr = $addrStmt->get_result();
 
                     if ($addr->num_rows > 0) {
                       $a = $addr->fetch_assoc();
 
-                      echo "<div><strong>" . $a['name'] . "</strong></div>";
-                      echo "<div>" . $a['address'] . "</div>";
-                      echo "<div>" . $a['city'] . " - " . $a['pincode'] . "</div>";
-                      echo "<div>" . $a['mobile'] . "</div>";
+                      echo "<div><strong>" . htmlspecialchars($a['name']) . "</strong></div>";
+                      echo "<div>" . htmlspecialchars($a['address']) . "</div>";
+                      echo "<div>" . htmlspecialchars($a['city'] . " - " . $a['pincode']) . "</div>";
+                      echo "<div>" . htmlspecialchars($a['mobile']) . "</div>";
                     } else {
                       echo "<span class='text-muted'>No Address</span>";
                     }
@@ -144,12 +163,12 @@ $result = $conn->query("
                   </td>
 
                   <!-- TOTAL -->
-                  <td><strong>₹<?= $row['total_amount']; ?></strong></td>
+                  <td><strong>₹<?= htmlspecialchars($row['total_amount']); ?></strong></td>
 
                   <!-- PAYMENT -->
                   <td>
-                    <span class="badge bg-info"><?= $row['payment_method']; ?></span><br>
-                    <small><?= $row['payment_status']; ?></small>
+                    <span class="badge bg-info"><?= htmlspecialchars($row['payment_method']); ?></span><br>
+                    <small><?= htmlspecialchars($row['payment_status']); ?></small>
                   </td>
 
                   <!-- STATUS -->
@@ -218,6 +237,14 @@ $result = $conn->query("
         });
       }
     });
+
+    // Dark mode toggle (applies site-wide via localStorage — see assets/dark-mode.js)
+    function handleDarkToggle() {
+      const nowOn = !window.isAdminDarkMode();
+      window.setAdminDarkMode(nowOn);
+      document.getElementById("darkToggle").classList.toggle("on", nowOn);
+    }
+    document.getElementById("darkToggle").classList.toggle("on", window.isAdminDarkMode());
   </script>
 
 </body>

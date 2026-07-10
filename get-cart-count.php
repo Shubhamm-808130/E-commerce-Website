@@ -1,15 +1,17 @@
 <?php
-session_start();
-$conn = new mysqli("localhost", "root", "", "laddoo");
+include_once __DIR__ . '/config/session.php';
+include 'config/db.php';
 
 if (!isset($_SESSION['user_id'])) {
   echo 0;
-  exit();
+  exit;
 }
 
-$user_id = $_SESSION['user_id'];
+$user_id = (int) $_SESSION['user_id'];
 
-$result = $conn->query("SELECT SUM(quantity) as total FROM cart WHERE user_id='$user_id'");
-$row = $result->fetch_assoc();
+$stmt = $conn->prepare("SELECT SUM(quantity) as total FROM cart WHERE user_id = ?");
+$stmt->bind_param("i", $user_id);
+$stmt->execute();
+$row = $stmt->get_result()->fetch_assoc();
 
 echo $row['total'] ?? 0;

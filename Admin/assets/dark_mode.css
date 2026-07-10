@@ -1,0 +1,177 @@
+/* =========================================
+   ADMIN DARK MODE — shared across all pages
+   Toggled via html.dark-mode class (see dark-mode.js)
+   ========================================= */
+
+html.dark-mode {
+  background: #0b1220 !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark-mode .sidebar {
+  background: #060b16 !important;
+  border-right: 1px solid #1e293b;
+}
+
+html.dark-mode .sidebar a {
+  color: #94a3b8;
+}
+
+html.dark-mode .sidebar a:hover,
+html.dark-mode .sidebar a.active {
+  background: #111827 !important;
+  color: #fff !important;
+}
+
+html.dark-mode .topbar {
+  background: #111827 !important;
+  color: #e2e8f0;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4) !important;
+}
+
+html.dark-mode .topbar h5,
+html.dark-mode .topbar h6 {
+  color: #e2e8f0 !important;
+}
+
+html.dark-mode .card,
+html.dark-mode .profile-card {
+  background: #111827 !important;
+  color: #e2e8f0 !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+
+html.dark-mode .card small.text-muted,
+html.dark-mode .text-muted {
+  color: #94a3b8 !important;
+}
+
+html.dark-mode .form-control,
+html.dark-mode select.form-control,
+html.dark-mode textarea {
+  background: #0b1220 !important;
+  color: #e2e8f0 !important;
+  border-color: #1e293b !important;
+}
+
+html.dark-mode .form-control:focus {
+  background: #0b1220 !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark-mode .form-control::placeholder {
+  color: #64748b !important;
+}
+
+html.dark-mode label,
+html.dark-mode .form-label {
+  color: #cbd5e1 !important;
+}
+
+html.dark-mode .input-group-text {
+  background: #1e293b !important;
+  color: #cbd5e1 !important;
+  border-color: #1e293b !important;
+}
+
+html.dark-mode table {
+  color: #e2e8f0 !important;
+}
+
+html.dark-mode thead {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+}
+
+html.dark-mode tbody tr {
+  border-color: #1e293b !important;
+}
+
+html.dark-mode tbody tr:hover {
+  background: #1a2436 !important;
+}
+
+html.dark-mode .table > :not(caption) > * > * {
+  background-color: transparent !important;
+  color: #e2e8f0 !important;
+  border-color: #1e293b !important;
+}
+
+html.dark-mode .btn-light {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #1e293b !important;
+}
+
+html.dark-mode .btn-outline-secondary,
+html.dark-mode .btn-secondary {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+}
+
+html.dark-mode .alert-success {
+  background: #062e1f !important;
+  color: #86efac !important;
+  border-color: #14532d !important;
+}
+
+html.dark-mode .alert-danger {
+  background: #2e0a0a !important;
+  color: #fca5a5 !important;
+  border-color: #7f1d1d !important;
+}
+
+html.dark-mode .alert-info {
+  background: #082f49 !important;
+  color: #93c5fd !important;
+  border-color: #1e3a8a !important;
+}
+
+html.dark-mode .profile-banner {
+  filter: brightness(0.95);
+}
+
+/* Dark mode toggle switch (used in topbar across admin pages) */
+.dark-toggle-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+html.dark-mode .dark-toggle-wrap {
+  color: #94a3b8;
+}
+
+.dark-toggle {
+  width: 44px;
+  height: 24px;
+  background: #cbd5e1;
+  border-radius: 20px;
+  position: relative;
+  cursor: pointer;
+  transition: background .25s;
+  flex-shrink: 0;
+}
+
+.dark-toggle .knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transition: left .25s;
+}
+
+.dark-toggle.on {
+  background: #3b82f6;
+}
+
+.dark-toggle.on .knob {
+  left: 22px;
+}

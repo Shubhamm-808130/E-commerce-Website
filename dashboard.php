@@ -1,8 +1,9 @@
 <?php
-session_start();
+include_once __DIR__ . '/config/session.php';
 
 // ✅ DB CONNECT
 include_once __DIR__ . '/config/db.php';
+include_once __DIR__ . '/Admin/upload_validator.php';
 
 if (!$conn) {
   die("Database connection failed");
@@ -27,46 +28,72 @@ if (!$result) {
 $user = mysqli_fetch_assoc($result);
 
 // ✅ FETCH ORDERS
-$order_sql = "SELECT * FROM orders WHERE user_id='$user_id' ORDER BY order_id DESC";
-$order_result = mysqli_query($conn, $order_sql);
+$orderStmt = $conn->prepare("SELECT * FROM orders WHERE user_id = ? ORDER BY order_id DESC");
+$orderStmt->bind_param("i", $user_id);
+$orderStmt->execute();
+$order_result = $orderStmt->get_result();
 
 // ✅ UPDATE PROFILE
 if (isset($_POST['update'])) {
-  $name = $_POST['name'];
-  $mobile = $_POST['mobile'];
-  $email = $_POST['email'];
-  $address = $_POST['address'];
+  $name = trim($_POST['name']);
+  $mobile = trim($_POST['mobile']);
+  $email = trim($_POST['email']);
+  $address = trim($_POST['address']);
+
+  $uploadDir = __DIR__ . "/uploads/user_image/";
+  if (!is_dir($uploadDir)) {
+    @mkdir($uploadDir, 0755, true);
+  }
+
+  $profileError = "";
+  $img_name = $user['image']; // default: keep existing image unless a valid new one is provided
 
   if (!empty($_POST['cropped_image'])) {
 
     $data = $_POST['cropped_image'];
     $data = str_replace('data:image/png;base64,', '', $data);
     $data = str_replace(' ', '+', $data);
-    $data = base64_decode($data);
+    $decoded = base64_decode($data, true);
 
-    $img_name = time() . '_cropped.png';
-    file_put_contents("uploads/user_image/" . $img_name, $data);
+    if ($decoded === false) {
+      $profileError = "Invalid image data.";
+    } else {
+      // Verify the decoded bytes are actually a real image before saving
+      $tmpCheck = tempnam(sys_get_temp_dir(), 'crop');
+      file_put_contents($tmpCheck, $decoded);
+      $isValidImage = @getimagesize($tmpCheck) !== false;
+      unlink($tmpCheck);
+
+      if (!$isValidImage) {
+        $profileError = "Uploaded image is not valid.";
+      } else {
+        $img_name = time() . '_cropped.png';
+        file_put_contents($uploadDir . $img_name, $decoded);
+      }
+    }
   } elseif (!empty($_FILES['image']['name'])) {
 
-    $img_name = time() . '_' . $_FILES['image']['name'];
-    move_uploaded_file($_FILES['image']['tmp_name'], "uploads/user_image/" . $img_name);
-  } else {
-    $img_name = $user['image'];
+    $uploadedImage = validateAndSaveImage($_FILES['image'], $uploadDir);
+
+    if ($uploadedImage === false) {
+      $profileError = "Please upload a valid image file (jpg, jpeg, png, webp or gif, max 5MB).";
+    } elseif ($uploadedImage !== null) {
+      $img_name = $uploadedImage;
+    }
   }
 
-  $update = "UPDATE users SET 
-              name='$name', 
-              mobile='$mobile', 
-              email='$email', 
-              address='$address', 
-              image='$img_name' 
-            WHERE id='$user_id'";
-
-  if (mysqli_query($conn, $update)) {
-    header("Location: dashboard.php");
-    exit();
+  if ($profileError !== "") {
+    $error = $profileError;
   } else {
-    echo "Update failed: " . mysqli_error($conn);
+    $stmt = $conn->prepare("UPDATE users SET name=?, mobile=?, email=?, address=?, image=? WHERE id=?");
+    $stmt->bind_param("sssssi", $name, $mobile, $email, $address, $img_name, $user_id);
+
+    if ($stmt->execute()) {
+      header("Location: dashboard.php");
+      exit();
+    } else {
+      $error = "Update failed. Please try again.";
+    }
   }
 }
 ?>
@@ -198,8 +225,13 @@ if (isset($_POST['update'])) {
       color: #fff;
     }
 
-    .badge.ordered {
+    .badge.ordered,
+    .badge.pending {
       background: #ff9800;
+    }
+
+    .badge.confirmed {
+      background: #9c27b0;
     }
 
     .badge.shipped {
@@ -208,6 +240,35 @@ if (isset($_POST['update'])) {
 
     .badge.delivered {
       background: #4caf50;
+    }
+
+    .badge.cancelled {
+      background: #dc3545;
+    }
+
+    .cancel-btn {
+      background: #dc3545 !important;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      margin-top: 12px;
+    }
+
+    .cancel-btn:hover {
+      background: #c82333 !important;
+    }
+
+    .order-items-list {
+      margin: 8px 0;
+      font-size: 14px;
+      color: #444;
+    }
+
+    .order-items-list div {
+      padding: 3px 0;
     }
 
     .tracking {
@@ -255,8 +316,8 @@ if (isset($_POST['update'])) {
 
       <div class="user-info">
         <div>
-          <h3 style="margin:0;"><?php echo $user['name']; ?></h3>
-          <p style="margin:0;"><?php echo $user['email']; ?></p>
+          <h3 style="margin:0;"><?php echo htmlspecialchars($user['name']); ?></h3>
+          <p style="margin:0;"><?php echo htmlspecialchars($user['email']); ?></p>
         </div>
 
         <?php
@@ -270,26 +331,32 @@ if (isset($_POST['update'])) {
 
     </div>
 
+    <?php if (!empty($error)) { ?>
+      <div style="background:#ffe0e0; color:#b30000; padding:10px 15px; border-radius:8px; margin-bottom:15px;">
+        <?php echo htmlspecialchars($error); ?>
+      </div>
+    <?php } ?>
+
     <form method="POST" enctype="multipart/form-data">
 
       <div class="form-group">
         <label>Full Name</label>
-        <input type="text" name="name" value="<?php echo $user['name']; ?>">
+        <input type="text" name="name" value="<?php echo htmlspecialchars($user['name']); ?>">
       </div>
 
       <div class="form-group">
         <label>Mobile Number</label>
-        <input type="number" name="mobile" value="<?php echo $user['mobile']; ?>">
+        <input type="number" name="mobile" value="<?php echo htmlspecialchars($user['mobile']); ?>">
       </div>
 
       <div class="form-group">
         <label>Email</label>
-        <input type="email" name="email" value="<?php echo $user['email']; ?>">
+        <input type="email" name="email" value="<?php echo htmlspecialchars($user['email']); ?>">
       </div>
 
       <div class="form-group">
         <label>Address</label>
-        <textarea name="address"><?php echo $user['address']; ?></textarea>
+        <textarea name="address"><?php echo htmlspecialchars($user['address']); ?></textarea>
       </div>
 
       <div class="form-group">
@@ -312,24 +379,59 @@ if (isset($_POST['update'])) {
 
         <?php while ($order = mysqli_fetch_assoc($order_result)) { ?>
 
+          <?php
+          $status = strtolower($order['order_status'] ?? 'pending');
+
+          // Fetch items belonging to this order
+          $itemStmt = $conn->prepare("
+            SELECT oi.quantity, oi.price, p.name
+            FROM order_items oi
+            JOIN products p ON oi.product_id = p.id
+            WHERE oi.order_id = ?
+          ");
+          $itemStmt->bind_param("i", $order['order_id']);
+          $itemStmt->execute();
+          $orderItems = $itemStmt->get_result();
+
+          // User can only cancel while order hasn't shipped yet
+          $canCancel = in_array($status, ['pending', 'confirmed'], true);
+          ?>
+
           <div class="order-card">
 
-            <h3><?php echo $order['product_name']; ?></h3>
-            <p>Price: ₹<?php echo $order['price']; ?></p>
-            <p>Date: <?php echo $order['order_date']; ?></p>
+            <h3>Order #<?php echo (int) $order['order_id']; ?></h3>
+
+            <div class="order-items-list">
+              <?php while ($item = $orderItems->fetch_assoc()) { ?>
+                <div>
+                  <?php echo htmlspecialchars($item['name']); ?>
+                  &times; <?php echo (int) $item['quantity']; ?>
+                  — ₹<?php echo htmlspecialchars($item['price']); ?> each
+                </div>
+              <?php } ?>
+            </div>
+
+            <p>Total: ₹<?php echo htmlspecialchars($order['total_amount']); ?></p>
+            <p>Date: <?php echo htmlspecialchars($order['order_date']); ?></p>
 
             <div class="status">
               Status:
-              <span class="badge <?php echo $order['status']; ?>">
-                <?php echo ucfirst($order['status']); ?>
+              <span class="badge <?php echo htmlspecialchars($status); ?>">
+                <?php echo ucfirst($status); ?>
               </span>
             </div>
 
             <div class="tracking">
-              <div class="step <?php if ($order['status'] != '') echo 'active'; ?>">Ordered</div>
-              <div class="step <?php if ($order['status'] == 'shipped' || $order['status'] == 'delivered') echo 'active'; ?>">Shipped</div>
-              <div class="step <?php if ($order['status'] == 'delivered') echo 'active'; ?>">Delivered</div>
+              <div class="step <?php if ($status != 'cancelled') echo 'active'; ?>">Ordered</div>
+              <div class="step <?php if (in_array($status, ['shipped', 'delivered'], true)) echo 'active'; ?>">Shipped</div>
+              <div class="step <?php if ($status == 'delivered') echo 'active'; ?>">Delivered</div>
             </div>
+
+            <?php if ($canCancel) { ?>
+              <button type="button" class="cancel-btn" onclick="cancelOrder(<?php echo (int) $order['order_id']; ?>, this)">
+                Cancel Order
+              </button>
+            <?php } ?>
 
           </div>
 
@@ -413,6 +515,41 @@ z-index:9999;
     function closeModal() {
       document.getElementById('cropModal').style.display = 'none';
       document.getElementById('cropped_image').value = '';
+    }
+
+    // ======================
+    // CANCEL ORDER
+    // ======================
+    function cancelOrder(orderId, btn) {
+      if (!confirm("Are you sure you want to cancel this order?")) {
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerText = "Cancelling...";
+
+      fetch("cancel_order.php", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+          },
+          body: "order_id=" + encodeURIComponent(orderId)
+        })
+        .then(res => res.json())
+        .then(data => {
+          if (data.success) {
+            location.reload();
+          } else {
+            alert(data.message || "Could not cancel order.");
+            btn.disabled = false;
+            btn.innerText = "Cancel Order";
+          }
+        })
+        .catch(() => {
+          alert("Something went wrong. Please try again.");
+          btn.disabled = false;
+          btn.innerText = "Cancel Order";
+        });
     }
   </script>
 

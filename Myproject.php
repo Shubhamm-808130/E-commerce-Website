@@ -1,5 +1,5 @@
 <?php
-session_start();
+include_once __DIR__ . '/config/session.php';
 include 'config/db.php';
 ?>
 
@@ -28,7 +28,6 @@ include 'config/db.php';
         <div class="modal-dialog modal-dialog-centered">
 
             <div class="modal-content">
-
                 <div class="modal-header bg-warning">
 
                     <h5 class="modal-title">
@@ -369,9 +368,8 @@ include 'config/db.php';
             <?php
             $products = $conn->query("
             SELECT * FROM products
-            WHERE status = 1
-            ORDER BY id DESC
-            LIMIT 5
+            WHERE status = 1 AND id IN (93, 103, 101, 100, 96)
+            ORDER BY FIELD(id, 93, 103, 101, 100, 96)
             ");
 
             while ($product = $products->fetch_assoc()) {
@@ -427,7 +425,7 @@ include 'config/db.php';
                         </a>
 
                         <!-- ADD TO CART -->
-                        <form action="add_to_cart.php"
+                        <form action="add-to-cart.php"
                             method="POST">
 
                             <input type="hidden"
@@ -469,48 +467,109 @@ include 'config/db.php';
     <script>
         document.addEventListener("DOMContentLoaded", function() {
 
-            let index = 0;
-            const slides = document.querySelectorAll(".slide");
             const wrapper = document.getElementById("slidesWrapper");
             const dotsContainer = document.getElementById("dotsContainer");
+            const originalSlides = document.querySelectorAll(".slide");
 
-            if (!wrapper || slides.length === 0) return;
+            if (!wrapper || originalSlides.length === 0) return;
 
-            // create dots
-            slides.forEach((_, i) => {
+            const totalReal = originalSlides.length;
+            let index = 0;
+            let isTransitioning = false;
+
+            // Clone first slide and append to end for seamless loop
+            const firstClone = originalSlides[0].cloneNode(true);
+            firstClone.classList.add("slide-clone");
+            wrapper.appendChild(firstClone);
+
+            // Clone last slide and prepend for seamless reverse loop
+            const lastClone = originalSlides[totalReal - 1].cloneNode(true);
+            lastClone.classList.add("slide-clone");
+            wrapper.insertBefore(lastClone, wrapper.firstChild);
+
+            // Now slides order is: [lastClone, 1, 2, 3, 4, firstClone]
+            // Start at index 0 (real first slide) which is position 1 in DOM
+            // Set initial position without transition
+            wrapper.style.transition = "none";
+            wrapper.style.transform = "translateX(-" + (1 * 100) + "%)";
+
+            // Force reflow
+            wrapper.offsetHeight;
+
+            // Restore transition
+            wrapper.style.transition = "transform 0.5s ease-in-out";
+
+            // Create dots (only for real slides)
+            for (let i = 0; i < totalReal; i++) {
                 let dot = document.createElement("span");
-                dot.onclick = () => showSlide(i);
+                dot.onclick = () => goToSlide(i);
                 dotsContainer.appendChild(dot);
-            });
+            }
 
             const dots = dotsContainer.children;
 
-            function showSlide(i) {
-
-                index = i;
-
-                if (index >= slides.length) index = 0;
-                if (index < 0) index = slides.length - 1;
-
-                wrapper.style.transform =
-                    "translateX(-" + (index * 100) + "%)";
-
+            function updateDots() {
                 for (let d of dots)
                     d.classList.remove("active");
-
                 dots[index].classList.add("active");
             }
 
+            function goToSlide(i) {
+                if (isTransitioning) return;
+                index = i;
+                isTransitioning = true;
+                // DOM position = index + 1 (because of prepended clone)
+                wrapper.style.transition = "transform 0.5s ease-in-out";
+                wrapper.style.transform = "translateX(-" + ((index + 1) * 100) + "%)";
+                updateDots();
+            }
+
             window.moveSlide = function(step) {
-                showSlide(index + step);
+                if (isTransitioning) return;
+                isTransitioning = true;
+                index += step;
+
+                wrapper.style.transition = "transform 0.5s ease-in-out";
+                // DOM position = index + 1
+                wrapper.style.transform = "translateX(-" + ((index + 1) * 100) + "%)";
+
+                // Update dots with wrapped index
+                let dotIndex = index;
+                if (dotIndex >= totalReal) dotIndex = 0;
+                if (dotIndex < 0) dotIndex = totalReal - 1;
+                for (let d of dots) d.classList.remove("active");
+                dots[dotIndex].classList.add("active");
             };
 
-            // auto slide
-            setInterval(() => {
-                showSlide(index + 1);
-            }, 10000);
+            // Handle seamless jump after transition ends
+            wrapper.addEventListener("transitionend", function() {
+                // Went past last real slide → jump to real first
+                if (index >= totalReal) {
+                    index = 0;
+                    wrapper.style.transition = "none";
+                    wrapper.style.transform = "translateX(-" + (1 * 100) + "%)";
+                    wrapper.offsetHeight; // force reflow
+                    wrapper.style.transition = "transform 0.5s ease-in-out";
+                }
+                // Went before first real slide → jump to real last
+                if (index < 0) {
+                    index = totalReal - 1;
+                    wrapper.style.transition = "none";
+                    wrapper.style.transform = "translateX(-" + ((totalReal) * 100) + "%)";
+                    wrapper.offsetHeight; // force reflow
+                    wrapper.style.transition = "transform 0.5s ease-in-out";
+                }
+                updateDots();
+                isTransitioning = false;
+            });
 
-            showSlide(0);
+            // Auto slide - always forward
+            setInterval(() => {
+                window.moveSlide(1);
+            }, 4000);
+
+            // Initial state
+            updateDots();
 
         });
     </script>

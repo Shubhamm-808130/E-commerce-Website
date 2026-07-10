@@ -1,5 +1,5 @@
 <?php
-session_start();
+include_once __DIR__ . '/config/session.php';
 include("config/db.php");
 
 if (!isset($_SESSION['user_id'])) {
@@ -29,30 +29,44 @@ WHERE cart.user_id = '$user_id'
 $result = $conn->query($query);
 
 $cartData = [];
+$cart_product_ids = [];
 
 while ($row = $result->fetch_assoc()) {
-
-  $final_price = !empty($row['offer_price']) &&
-    $row['offer_price'] > 0
+  $final_price = !empty($row['offer_price']) && $row['offer_price'] > 0
     ? $row['offer_price']
     : $row['price'];
 
   $cartData[] = [
-
     "product_id" => $row['product_id'],
-
     "name" => $row['name'],
-
     "price" => $final_price,
-
     "original_price" => $row['price'],
-
-    "img" => "admin/uploads/" . $row['image'],
-
+    "img" => "Admin/uploads/" . $row['image'],
     "qty" => $row['quantity'],
-
     "stock" => $row['stock']
   ];
+  $cart_product_ids[] = intval($row['product_id']);
+}
+
+// ==========================
+// FETCH SUGGESTED PRODUCTS FROM DB (EXCLUDE ALREADY IN CART)
+// ==========================
+$sugData = [];
+$not_in_clause = "";
+if (!empty($cart_product_ids)) {
+  $not_in_clause = "AND id NOT IN (" . implode(',', $cart_product_ids) . ")";
+}
+$sug_query = "SELECT * FROM products WHERE status = 1 $not_in_clause LIMIT 4";
+$sug_result = $conn->query($sug_query);
+if ($sug_result) {
+  while ($row = $sug_result->fetch_assoc()) {
+    $sugData[] = [
+      "product_id" => $row['id'],
+      "name" => $row['name'],
+      "price" => !empty($row['offer_price']) && $row['offer_price'] > 0 ? $row['offer_price'] : $row['price'],
+      "image" => "Admin/uploads/" . $row['image']
+    ];
+  }
 }
 ?>
 
@@ -60,511 +74,199 @@ while ($row = $result->fetch_assoc()) {
 <html lang="en">
 
 <head>
-
   <meta charset="UTF-8">
-
-  <meta name="viewport"
-    content="width=device-width, initial-scale=1.0">
-
-  <title>Your Cart - Laddoo</title>
-
-  <link rel="stylesheet"
-    href="assets/css/cartstyle.css">
-
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: 'Poppins', sans-serif;
-    }
-
-    body {
-      background: #f8f8f8;
-      padding: 20px;
-    }
-
-    h2 {
-      margin-bottom: 20px;
-      color: #222;
-    }
-
-    #cart-items.empty {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 300px;
-      background: white;
-      border-radius: 20px;
-      font-size: 20px;
-      color: gray;
-    }
-
-    .cart-item {
-      background: white;
-      border-radius: 20px;
-      padding: 20px;
-      margin-bottom: 20px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-      gap: 20px;
-    }
-
-    .item-left {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-    }
-
-    .item-left img {
-      width: 120px;
-      height: 120px;
-      object-fit: cover;
-      border-radius: 15px;
-      background: #f3f3f3;
-    }
-
-    .item-info {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .item-info strong {
-      font-size: 20px;
-      color: #222;
-    }
-
-    .price-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .offer-price {
-      color: #ff6600;
-      font-weight: 600;
-      font-size: 18px;
-    }
-
-    .old-price {
-      text-decoration: line-through;
-      color: gray;
-      font-size: 14px;
-    }
-
-    .stock {
-      color: green;
-      font-size: 14px;
-    }
-
-    .qty-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-top: 10px;
-    }
-
-    .qty-box button {
-      width: 35px;
-      height: 35px;
-      border: none;
-      border-radius: 10px;
-      background: #ff6600;
-      color: white;
-      font-size: 18px;
-      cursor: pointer;
-    }
-
-    .qty-box span {
-      font-size: 18px;
-      font-weight: bold;
-      width: 30px;
-      text-align: center;
-    }
-
-    .item-actions {
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .buy-btn,
-    .remove-btn {
-      border: none;
-      padding: 12px 18px;
-      border-radius: 12px;
-      cursor: pointer;
-      font-weight: 600;
-      color: white;
-    }
-
-    .buy-btn {
-      background: #28a745;
-    }
-
-    .remove-btn {
-      background: #dc3545;
-    }
-
-    #total-box {
-      background: white;
-      padding: 20px;
-      border-radius: 20px;
-      margin-top: 20px;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-    }
-
-    #total {
-      font-size: 24px;
-      font-weight: bold;
-      color: #222;
-      margin-bottom: 15px;
-    }
-
-    .main-btn {
-      width: 100%;
-      padding: 16px;
-      border: none;
-      border-radius: 14px;
-      background: #ff6600;
-      color: white;
-      font-size: 18px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    .suggestions {
-      margin-top: 40px;
-    }
-
-    .suggestions h3 {
-      margin-bottom: 20px;
-    }
-
-    .suggestion-box {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 20px;
-    }
-
-    .suggestion-item {
-      background: white;
-      padding: 15px;
-      border-radius: 18px;
-      text-align: center;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-    }
-
-    .suggestion-item img {
-      width: 100%;
-      height: 160px;
-      object-fit: cover;
-      border-radius: 12px;
-    }
-
-    .suggestion-item p {
-      margin-top: 10px;
-    }
-
-    @media(max-width:768px) {
-
-      .cart-item {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .item-left {
-        flex-direction: column;
-        align-items: flex-start;
-      }
-
-      .item-actions {
-        width: 100%;
-      }
-
-      .buy-btn,
-      .remove-btn {
-        width: 100%;
-      }
-    }
-  </style>
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Your Cart — Laddoo</title>
+  <!-- Load Inter font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Load footer styles explicitly -->
+  <link rel="stylesheet" href="assets/css/footer.css?v=<?php echo time(); ?>">
+  <!-- Load unique cart styles -->
+  <link rel="stylesheet" href="assets/css/cartstyle.css?v=<?php echo time(); ?>">
 </head>
 
-<body>
+<body class="cart-page-body">
 
-  <h2>Your Cart</h2>
+  <?php include("includes/header.php"); ?>
 
-  <div id="cart-items"></div>
+  <div class="cart-header">
+    <h2>Your Cart</h2>
+  </div>
 
-  <div id="total-box">
+  <div class="cart-page-grid">
+    <!-- Cart Items Container -->
+    <div id="cart-items-list-container"></div>
 
-    <h3 id="total"></h3>
-
-    <button id="main-btn"
-      class="main-btn">
-    </button>
-
+    <!-- Summary Details Card -->
+    <div id="summary-card-box" class="summary-card-box"></div>
   </div>
 
   <!-- SUGGESTIONS -->
-  <div class="suggestions">
-
+  <div class="cart-suggestions-section">
     <h3>Suggested Products</h3>
-
-    <div class="suggestion-box"
-      id="suggestions">
-    </div>
-
+    <div class="suggestions-grid" id="cart-page-suggestions"></div>
   </div>
+
+  <?php include("includes/footer.php"); ?>
 
   <script>
     // ==========================
-    // CART DATA
+    // DATA DATA
     // ==========================
-    let cart =
-      <?php echo json_encode($cartData); ?>;
+    let cart = <?php echo json_encode($cartData); ?>;
+    let suggestionsData = <?php echo json_encode($sugData); ?>;
 
     // ==========================
-    // LOAD CART
+    // RENDER CART DATA
     // ==========================
     function loadCart() {
+      let container = document.getElementById("cart-items-list-container");
+      let summaryBox = document.getElementById("summary-card-box");
 
-      let container =
-        document.getElementById("cart-items");
-
-      let totalBox =
-        document.getElementById("total");
-
-      let mainBtn =
-        document.getElementById("main-btn");
+      if (!container || !summaryBox) return;
 
       container.innerHTML = "";
-
       let total = 0;
 
-      // EMPTY CART
+      // EMPTY CART STATE
       if (cart.length === 0) {
-
         container.classList.add("empty");
-
-        container.innerHTML =
-          "<p>🛒 Cart is Empty</p>";
-
-        totalBox.innerText = "";
-
-        mainBtn.innerText =
-          "Continue Shopping";
-
-        mainBtn.onclick = () => {
-
-          window.location.href =
-            "Myproject.php";
-        };
-
+        container.innerHTML = `
+          <span class="empty-icon">🛍️</span>
+          <p>Your shopping cart is empty!</p>
+          <button class="checkout-action-btn" onclick="window.location.href='Myproject.php'" style="max-width:250px;margin-top:10px;">
+            Continue Shopping
+          </button>
+        `;
+        summaryBox.style.display = "none";
         return;
-
       } else {
-
         container.classList.remove("empty");
+        summaryBox.style.display = "block";
       }
 
-      // LOOP ITEMS
+      // LOOP CART ITEMS
       cart.forEach((item) => {
-
         let qty = item.qty || 1;
-
-        let subtotal =
-          item.price * qty;
-
+        let subtotal = item.price * qty;
         total += subtotal;
 
         container.innerHTML += `
-
-        <div class="cart-item">
-
-          <div class="item-left">
-
-            <img src="${item.img}">
-
-            <div class="item-info">
-
-              <strong>${item.name}</strong>
-
-              <div class="price-box">
-
-                <span class="offer-price">
-                  ₹${item.price}
-                </span>
-
-                <span class="old-price">
-                  ₹${item.original_price}
-                </span>
-
+          <div class="cart-item-card">
+            <div class="item-card-left">
+              <img src="${item.img}" alt="${item.name}">
+              <div class="item-card-info">
+                <strong>${item.name}</strong>
+                <div class="price-display-box">
+                  <span class="cart-offer-price">₹${item.price}</span>
+                  ${item.original_price > item.price ? `<span class="cart-old-price">₹${item.original_price}</span>` : ''}
+                </div>
+                <span class="stock-status">In Stock: ${item.stock}</span>
+                <div class="qty-control-box">
+                  <button onclick="changeQty(${item.product_id}, -1)">-</button>
+                  <span>${qty}</span>
+                  <button onclick="changeQty(${item.product_id}, 1)">+</button>
+                </div>
               </div>
-
-              <span class="stock">
-                In Stock : ${item.stock}
-              </span>
-
-              <div class="qty-box">
-
-                <button onclick="changeQty(${item.product_id}, -1)">
-                  -
-                </button>
-
-                <span>${qty}</span>
-
-                <button onclick="changeQty(${item.product_id}, 1)">
-                  +
-                </button>
-
-              </div>
-
             </div>
-
+            <div class="item-card-actions">
+              <button class="item-buy-btn" onclick="buySingle(${item.product_id})">Buy Now</button>
+              <button class="item-remove-btn" onclick="removeItem(${item.product_id})">Remove</button>
+            </div>
           </div>
-
-          <div class="item-actions">
-
-            <button class="buy-btn"
-              onclick="buySingle(${item.product_id})">
-
-              Buy Now
-
-            </button>
-
-            <button class="remove-btn"
-              onclick="removeItem(${item.product_id})">
-
-              Remove
-
-            </button>
-
-          </div>
-
-        </div>
         `;
       });
 
-      // TOTAL
-      totalBox.innerText =
-        "Total : ₹" + total;
-
-      // MAIN CHECKOUT BUTTON
-      mainBtn.innerText =
-        "Proceed To Checkout";
-
-      mainBtn.onclick = () => {
-
-        window.location.href =
-          "order_now.php";
-      };
+      // SUMMARY DETAILS
+      summaryBox.innerHTML = `
+        <h4>Order Summary</h4>
+        <div class="summary-detail-row">
+          <span>Subtotal</span>
+          <span>₹${total}</span>
+        </div>
+        <div class="summary-detail-row">
+          <span>Delivery Charge</span>
+          <span style="color:#2ecc71; font-weight:600;">FREE</span>
+        </div>
+        <div class="summary-detail-row grand-total-row">
+          <span>Total Amount</span>
+          <span class="total-amount-val">₹${total}</span>
+        </div>
+        <button class="checkout-action-btn" onclick="proceedToCheckout()">
+          Proceed To Checkout ➔
+        </button>
+      `;
     }
 
     // ==========================
-    // UPDATE QUANTITY
+    // API OPERATIONS
     // ==========================
     function changeQty(product_id, change) {
-
       fetch("update-cart.php", {
-
-          method: "POST",
-
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
-          },
-
-          body: `product_id=${product_id}&change=${change}`
-        })
-
-        .then(() => location.reload());
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: `product_id=${product_id}&change=${change}`
+      })
+      .then(() => location.reload());
     }
 
-    // ==========================
-    // REMOVE ITEM
-    // ==========================
     function removeItem(product_id) {
-
       fetch("remove-cart-item.php", {
-
-          method: "POST",
-
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
-          },
-
-          body: `product_id=${product_id}`
-        })
-
-        .then(() => location.reload());
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: `product_id=${product_id}`
+      })
+      .then(() => location.reload());
     }
 
-    // ==========================
-    // SINGLE PRODUCT BUY
-    // ==========================
     function buySingle(product_id) {
+      window.location.href = "order_now.php?id=" + product_id;
+    }
 
-      window.location.href =
-        "order_now.php?id=" + product_id;
+    function proceedToCheckout() {
+      window.location.href = "checkout_cart.php";
+    }
+
+    function addToCart(product_id) {
+      fetch("add-to-cart.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "product_id=" + product_id
+      })
+      .then(() => location.reload());
     }
 
     // ==========================
-    // SUGGESTIONS
+    // RENDER SUGGESTED PRODUCTS
     // ==========================
-    let products = [
-
-      {
-        name: "Kaju Katli",
-        price: 500,
-        img: "https://via.placeholder.com/150"
-      },
-
-      {
-        name: "Laddoo",
-        price: 300,
-        img: "https://via.placeholder.com/150"
-      },
-
-      {
-        name: "Badam",
-        price: 700,
-        img: "https://via.placeholder.com/150"
-      }
-    ];
-
     function loadSuggestions() {
-
-      let box =
-        document.getElementById("suggestions");
-
+      let box = document.getElementById("cart-page-suggestions");
+      if (!box) return;
       box.innerHTML = "";
 
-      products.forEach((p) => {
+      if (suggestionsData.length === 0) {
+        document.querySelector(".cart-suggestions-section").style.display = "none";
+        return;
+      }
 
+      suggestionsData.forEach((p) => {
         box.innerHTML += `
-
-        <div class="suggestion-item">
-
-          <img src="${p.img}">
-
-          <p>${p.name}</p>
-
-          <p>₹${p.price}</p>
-
-        </div>
+          <div class="sug-product-item">
+            <img src="${p.image}" alt="${p.name}">
+            <p class="sug-title">${p.name}</p>
+            <p class="sug-price-val">₹${p.price}</p>
+            <button class="sug-add-to-cart-btn" onclick="addToCart(${p.product_id})">
+              <span>🛒</span> Add to Cart
+            </button>
+          </div>
         `;
       });
     }
 
     // ==========================
-    // INIT
+    // CONSTRUCTOR RUN
     // ==========================
     loadCart();
-
     loadSuggestions();
   </script>
 

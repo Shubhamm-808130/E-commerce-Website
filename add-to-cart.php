@@ -1,5 +1,5 @@
 <?php
-session_start();
+include_once __DIR__ . '/config/session.php';
 include("config/db.php");
 
 if (!isset($_POST['product_id'])) {

@@ -1,6 +1,10 @@
 <?php
-session_start();
+include_once __DIR__ . '/config/session.php';
+
+$_SESSION = [];
+session_unset();
 session_destroy();
+setcookie(session_name(), '', time() - 3600, '/');
+
 header("Location: Myproject.php");
 exit();
-?>

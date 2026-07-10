@@ -1,11 +1,20 @@
 <?php
 include 'config/db.php';
 
-$pincode = $_POST['pincode'];
+$pincode = trim($_POST['pincode'] ?? '');
 
-$query = $conn->query("SELECT * FROM delivery_pincodes WHERE pincode='$pincode'");
+// Basic sanity check — Indian pincodes are 6 digits
+if (!preg_match('/^\d{6}$/', $pincode)) {
+  echo "not_available";
+  exit;
+}
 
-if ($query->num_rows > 0) {
+$stmt = $conn->prepare("SELECT id FROM delivery_pincodes WHERE pincode = ? LIMIT 1");
+$stmt->bind_param("s", $pincode);
+$stmt->execute();
+$result = $stmt->get_result();
+
+if ($result->num_rows > 0) {
   echo "available";
 } else {
   echo "not_available";

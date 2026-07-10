@@ -1,18 +1,47 @@
 <?php
-session_start();
+include_once __DIR__ . '/config/session.php';
 include 'config/db.php';
 
 if (!isset($_SESSION['user_id'])) {
-  die("Login required");
+  header("Location: login.php");
+  exit;
 }
 
-$user_id = $_SESSION['user_id'];
+$user_id = (int) $_SESSION['user_id'];
+$order_id = isset($_GET['order_id']) ? (int) $_GET['order_id'] : 0;
 
-$sql = "SELECT address FROM users WHERE id='$user_id'";
-$result = $conn->query($sql);
-$user = $result->fetch_assoc();
+if ($order_id <= 0) {
+  header("Location: Myproject.php");
+  exit;
+}
 
-$address = $user['address'];
+// Fetch the order — must belong to the logged-in user (prevents viewing others' orders)
+$stmt = $conn->prepare("SELECT * FROM orders WHERE order_id = ? AND user_id = ?");
+$stmt->bind_param("ii", $order_id, $user_id);
+$stmt->execute();
+$order = $stmt->get_result()->fetch_assoc();
+
+if (!$order) {
+  header("Location: Myproject.php");
+  exit;
+}
+
+// Fetch items for this order
+$itemStmt = $conn->prepare("
+  SELECT oi.*, p.name, p.image
+  FROM order_items oi
+  JOIN products p ON oi.product_id = p.id
+  WHERE oi.order_id = ?
+");
+$itemStmt->bind_param("i", $order_id);
+$itemStmt->execute();
+$items = $itemStmt->get_result();
+
+// Fetch delivery address for this order
+$addrStmt = $conn->prepare("SELECT * FROM order_addresses WHERE order_id = ?");
+$addrStmt->bind_param("i", $order_id);
+$addrStmt->execute();
+$addr = $addrStmt->get_result()->fetch_assoc();
 ?>
 
 <!DOCTYPE html>
@@ -20,7 +49,7 @@ $address = $user['address'];
 
 <head>
   <meta charset="UTF-8">
-  <title>Checkout - Laddoo</title>
+  <title>Order Confirmed - Laddoo</title>
 
   <style>
     body {
@@ -33,150 +62,100 @@ $address = $user['address'];
       display: flex;
       justify-content: center;
       align-items: center;
-      height: 100vh;
+      min-height: 100vh;
+      padding: 20px;
     }
 
-    .checkout {
-      display: flex;
-      width: 900px;
+    .success-card {
+      width: 600px;
+      max-width: 100%;
       background: white;
       border-radius: 20px;
-      overflow: hidden;
+      padding: 35px;
       box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
     }
 
-    .left {
-      width: 60%;
-      padding: 30px;
+    .tick {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: #28a745;
+      color: white;
+      font-size: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 15px;
     }
 
-    .right {
-      width: 40%;
+    h2 {
+      text-align: center;
+      margin: 0 0 5px;
+    }
+
+    .sub {
+      text-align: center;
+      color: #666;
+      margin-bottom: 25px;
+    }
+
+    .order-box {
       background: #fafafa;
-      padding: 30px;
-      border-left: 1px solid #eee;
-    }
-
-    /* ADDRESS */
-    .address-box {
-      background: #fff3e9;
-      padding: 15px;
       border-radius: 12px;
-      margin-bottom: 20px;
+      padding: 15px;
+      margin-bottom: 15px;
     }
 
-    .address-header {
+    .item-row {
       display: flex;
       justify-content: space-between;
-      margin-bottom: 8px;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
     }
 
-    #savedAddress {
+    .item-row img {
+      width: 50px;
+      height: 50px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin-right: 10px;
+    }
+
+    .item-left {
+      display: flex;
+      align-items: center;
+    }
+
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      font-weight: bold;
+      font-size: 18px;
+      margin-top: 10px;
+    }
+
+    .address-text {
+      color: #444;
       font-size: 14px;
       line-height: 1.5;
     }
 
-    .edit-btn {
-      background: #ff7a18;
-      color: white;
-      border: none;
-      padding: 5px 10px;
-      border-radius: 6px;
-      cursor: pointer;
+    h4 {
+      margin: 0 0 10px;
     }
 
-    textarea {
+    .btn-home {
+      display: block;
       width: 100%;
-      margin-top: 10px;
-      padding: 10px;
-      border-radius: 8px;
-      display: none;
-    }
-
-    /* QUANTITY */
-    .qty-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 20px;
-    }
-
-    .qty-box button {
-      width: 35px;
-      height: 35px;
-      border: none;
+      text-align: center;
       background: #ff7a18;
       color: white;
-      font-size: 18px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-
-    .qty-box input {
-      width: 50px;
-      text-align: center;
-      border: 1px solid #ddd;
-      border-radius: 8px;
-      height: 35px;
-    }
-
-    /* PAYMENT */
-    .payment {
-      display: flex;
-      gap: 10px;
-    }
-
-    .payment label {
-      flex: 1;
-      padding: 12px;
-      border-radius: 10px;
-      border: 1px solid #ddd;
-      text-align: center;
-      cursor: pointer;
-    }
-
-    input[type="radio"] {
-      display: none;
-    }
-
-    input[type="radio"]:checked+label {
-      background: #ff7a18;
-      color: white;
-    }
-
-    /* BUTTON */
-    button.place-btn {
-      width: 100%;
+      text-decoration: none;
       padding: 14px;
-      margin-top: 15px;
-      background: #ff7a18;
-      color: white;
-      border: none;
       border-radius: 12px;
-      cursor: pointer;
-    }
-
-    /* SUMMARY */
-    .summary-box {
-      background: white;
-      padding: 20px;
-      border-radius: 15px;
-    }
-
-    .price {
-      display: flex;
-      justify-content: space-between;
-    }
-
-    .total {
-      font-weight: bold;
-      font-size: 18px;
-    }
-
-    #upiSection {
-      display: none;
-      margin-top: 15px;
-      text-align: center;
+      margin-top: 20px;
+      font-weight: 600;
     }
   </style>
 </head>
@@ -184,164 +163,49 @@ $address = $user['address'];
 <body>
 
   <div class="wrapper">
-    <div class="checkout">
+    <div class="success-card">
 
-      <div class="left">
-        <h2>Checkout</h2>
+      <div class="tick">✓</div>
+      <h2>Order Placed Successfully!</h2>
+      <p class="sub">Order ID: #<?php echo $order['order_id']; ?> &middot; Status: <?php echo htmlspecialchars($order['order_status']); ?></p>
 
-        <form action="place_order.php" method="POST">
-
-          <input type="hidden" name="product_id" value="1">
-          <input type="hidden" name="product_name" value="Kaju Katli">
-          <input type="hidden" name="price" value="500">
-          <input type="hidden" name="final_address" id="finalAddress">
-          <input type="hidden" name="payment_method" id="finalPayment">
-          <input type="hidden" name="upi_id" id="finalUpi">
-
-          <!-- ADDRESS -->
-          <div class="address-box">
-            <div class="address-header">
-              <strong>Delivery Address</strong>
-              <button type="button" class="edit-btn" onclick="toggleEdit()">Change</button>
+      <div class="order-box">
+        <h4>Items</h4>
+        <?php while ($item = $items->fetch_assoc()) { ?>
+          <div class="item-row">
+            <div class="item-left">
+              <img src="Admin/uploads/<?php echo htmlspecialchars($item['image']); ?>">
+              <span><?php echo htmlspecialchars($item['name']); ?> &times; <?php echo (int) $item['quantity']; ?></span>
             </div>
-
-            <p id="savedAddress"><?php echo $address; ?></p>
-            <textarea id="addressInput"><?php echo $address; ?></textarea>
+            <span>₹<?php echo htmlspecialchars($item['price'] * $item['quantity']); ?></span>
           </div>
+        <?php } ?>
 
-          <!-- QUANTITY -->
-          <label>Quantity</label>
-          <div class="qty-box">
-            <button type="button" onclick="decreaseQty()">−</button>
-            <input type="text" id="qty" name="quantity" value="1" readonly>
-            <button type="button" onclick="increaseQty()">+</button>
-          </div>
-
-          <h3>Payment Method</h3>
-
-          <div class="payment">
-            <input type="radio" id="cod" name="payment_method" checked>
-            <label for="cod">COD</label>
-
-            <input type="radio" id="upi" name="payment_method">
-            <label for="upi">UPI</label>
-          </div>
-
-          <!-- UPI SECTION -->
-          <div id="upiSection">
-            <p><strong>Scan & Pay</strong></p>
-            <img id="qrImg" width="180">
-
-            <p>OR</p>
-
-            <input type="text" id="upiInput" placeholder="Enter UPI ID"
-              style="width:100%; padding:10px; border-radius:8px; border:1px solid #ccc;">
-          </div>
-
-          <button type="submit" class="place-btn" onclick="prepareOrder()">Place Order</button>
-
-        </form>
-      </div>
-
-      <!-- RIGHT -->
-      <div class="right">
-        <div class="summary-box">
-
-          <h3>Order Summary</h3>
-
-          <div class="price">
-            <span>Kaju Katli</span>
-            <span>₹500</span>
-          </div>
-
-          <div class="price">
-            <span>Qty</span>
-            <span id="qtyDisplay">1</span>
-          </div>
-
-          <hr>
-
-          <div class="price total">
-            <span>Total</span>
-            <span id="total">₹500</span>
-          </div>
-
+        <div class="total-row">
+          <span>Total (<?php echo htmlspecialchars($order['payment_method']); ?>)</span>
+          <span>₹<?php echo htmlspecialchars($order['total_amount']); ?></span>
         </div>
       </div>
 
+      <div class="order-box">
+        <h4>Delivery Address</h4>
+        <div class="address-text">
+          <?php if ($addr) { ?>
+            <strong><?php echo htmlspecialchars($addr['name']); ?></strong><br>
+            <?php echo htmlspecialchars($addr['address']); ?><br>
+            <?php echo htmlspecialchars($addr['city'] . ', ' . $addr['state'] . ' - ' . $addr['pincode']); ?><br>
+            📞 <?php echo htmlspecialchars($addr['mobile']); ?>
+          <?php } else { ?>
+            <?php echo htmlspecialchars($order['address']); ?>
+          <?php } ?>
+        </div>
+      </div>
+
+      <a href="dashboard.php" class="btn-home">View My Orders</a>
+      <a href="Myproject.php" class="btn-home" style="background:#666; margin-top:10px;">Continue Shopping</a>
+
     </div>
   </div>
-
-  <script>
-    let qty = 1;
-    let price = 500;
-
-    // QUANTITY
-    function increaseQty() {
-      qty++;
-      updateQty();
-    }
-
-    function decreaseQty() {
-      if (qty > 1) {
-        qty--;
-        updateQty();
-      }
-    }
-
-    function updateQty() {
-      document.getElementById("qty").value = qty;
-      document.getElementById("qtyDisplay").innerText = qty;
-      document.getElementById("total").innerText = "₹" + (qty * price);
-    }
-
-    // ADDRESS FIX
-    let editing = false;
-
-    function toggleEdit() {
-      editing = !editing;
-      let input = document.getElementById("addressInput");
-      let saved = document.getElementById("savedAddress");
-
-      if (editing) {
-        input.style.display = "block";
-      } else {
-        input.style.display = "none";
-        saved.innerText = input.value; // ✅ FIX: new address show hoga
-      }
-    }
-
-    // PAYMENT FIX
-    const upi = document.getElementById("upi");
-    const cod = document.getElementById("cod");
-    const upiSection = document.getElementById("upiSection");
-
-    upi.addEventListener("change", () => {
-      if (upi.checked) {
-        upiSection.style.display = "block";
-
-        document.getElementById("qrImg").src =
-          "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=merchant@upi&pn=Laddoo&am=" + (qty * price);
-      }
-    });
-
-    cod.addEventListener("change", () => {
-      if (cod.checked) {
-        upiSection.style.display = "none";
-      }
-    });
-
-    // FINAL SUBMIT
-    function prepareOrder() {
-      let address = document.getElementById("savedAddress").innerText;
-      let payment = upi.checked ? "UPI" : "COD";
-      let upiValue = document.getElementById("upiInput").value;
-
-      document.getElementById("finalAddress").value = address;
-      document.getElementById("finalPayment").value = payment;
-      document.getElementById("finalUpi").value = upiValue;
-    }
-  </script>
 
 </body>
 

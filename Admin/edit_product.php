@@ -1,6 +1,7 @@
 <?php
-include '../config/db.php';
-session_start();
+require_once __DIR__ . '/config/db.php';
+include 'upload_validator.php';
+include_once __DIR__ . '/../config/session.php';
 
 if (!isset($_SESSION['admin'])) {
   header("Location: login.php");
@@ -52,13 +53,19 @@ if (isset($_POST['update'])) {
   $category_id = $_POST['category_id'];
 
   $image = $product['image'];
+  $imageError = false;
 
-  if (!empty($_FILES['image']['name'])) {
-    $image = time() . "_" . $_FILES['image']['name'];
-    move_uploaded_file($_FILES['image']['tmp_name'], $uploadDir . $image);
+  $uploadedImage = validateAndSaveImage($_FILES['image'] ?? [], $uploadDir);
+  if ($uploadedImage === false) {
+    $imageError = true;
+    $error = "Please upload a valid image file (jpg, jpeg, png, webp or gif, max 5MB).";
+  } elseif ($uploadedImage !== null) {
+    $image = $uploadedImage;
   }
 
-  if ($name == "" || $price == "" || $stock == "" || $category_id == "") {
+  if ($imageError) {
+    // don't proceed — $error is already set above
+  } elseif ($name == "" || $price == "" || $stock == "" || $category_id == "") {
     $error = "All fields required!";
   } else {
 
@@ -79,13 +86,17 @@ if (isset($_POST['update'])) {
       $right_image = $existingSlider['right_image'] ?? $image;
 
       if (!empty($_FILES['left_image']['name'])) {
-        $left_image = time() . "_" . $_FILES['left_image']['name'];
-        move_uploaded_file($_FILES['left_image']['tmp_name'], $uploadDir . $left_image);
+        $leftUpload = validateAndSaveImage($_FILES['left_image'], $uploadDir);
+        if ($leftUpload) {
+          $left_image = $leftUpload;
+        }
       }
 
       if (!empty($_FILES['right_image']['name'])) {
-        $right_image = time() . "_" . $_FILES['right_image']['name'];
-        move_uploaded_file($_FILES['right_image']['tmp_name'], $uploadDir . $right_image);
+        $rightUpload = validateAndSaveImage($_FILES['right_image'], $uploadDir);
+        if ($rightUpload) {
+          $right_image = $rightUpload;
+        }
       }
 
       if ($existingSlider) {
@@ -127,6 +138,8 @@ if ($sliderBgColor && $sliderBgColor[0] !== '#') {
   <title>Edit Product</title>
 
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="assets/dark_mode.css" rel="stylesheet">
+  <script src="assets/dark_mode.js"></script>
 
   <style>
     body {

@@ -1,122 +1,201 @@
 <?php
-session_start();
+include_once __DIR__ . '/config/session.php';
 include 'config/db.php';
 
 if (!isset($_SESSION['user_id'])) {
-  die("Login required");
+  header("Location: login.php");
+  exit;
 }
 
-$user_id = $_SESSION['user_id'];
+$user_id = (int) $_SESSION['user_id'];
 
 // ==========================
-// GET PRODUCT ID
+// GET PRODUCT ID (from URL, safe)
 // ==========================
-$product_id = isset($_GET['id']) ? $_GET['id'] : 1;
+$product_id = isset($_GET['id']) ? (int) $_GET['id'] : 0;
+
+if ($product_id <= 0) {
+  header("Location: Myproject.php");
+  exit;
+}
 
 // ==========================
-// FETCH PRODUCT
+// FETCH PRODUCT (prepared statement)
 // ==========================
-$product_query = $conn->query("SELECT * FROM products WHERE id='$product_id'");
+$stmt = $conn->prepare("SELECT * FROM products WHERE id = ? AND status = 1");
+$stmt->bind_param("i", $product_id);
+$stmt->execute();
+$product_result = $stmt->get_result();
 
-if ($product_query->num_rows == 0) {
+if ($product_result->num_rows == 0) {
   die("Product not found");
 }
 
-$product = $product_query->fetch_assoc();
+$product = $product_result->fetch_assoc();
+
+// ==========================
+// WEIGHT / SIZE MULTIPLIER (no DB change — derived from base 1kg price)
+// ==========================
+$allowedMultipliers = [0.25, 0.5, 1.0, 2.0];
+$weightLabels = ['0.25' => '250g', '0.5' => '500g', '1' => '1kg', '2' => '2kg']; // string keys — float keys get truncated to int in PHP
+
+// Multiplier can arrive via URL (?weight=0.5) or via the hidden form field on POST
+$rawWeight = $_POST['weight_multiplier'] ?? $_GET['weight'] ?? 1;
+$weight_multiplier = (float) $rawWeight;
+
+if (!in_array($weight_multiplier, $allowedMultipliers, true)) {
+  $weight_multiplier = 1.0;
+}
+
+$weightLabel = $weightLabels[(string) $weight_multiplier] ?? '1kg';
+
+// Effective base price (offer price if set, else normal price) — always from DB, never trust client
+$base_unit_price = (!empty($product['offer_price']) && $product['offer_price'] > 0)
+  ? $product['offer_price']
+  : $product['price'];
+
+// Final per-unit price after applying the weight multiplier
+$unit_price = round($base_unit_price * $weight_multiplier, 2);
+
+// ==========================
+// FETCH USER (for prefill + mobile)
+// ==========================
+$userStmt = $conn->prepare("SELECT name, mobile, address FROM users WHERE id = ?");
+$userStmt->bind_param("i", $user_id);
+$userStmt->execute();
+$user = $userStmt->get_result()->fetch_assoc();
+
+// ==========================
+// PREFILL QUANTITY FROM CART
+// (Buy Now adds this product to the cart first, so checkout should
+// start with whatever quantity is currently sitting in the cart)
+// ==========================
+$initial_qty = 1;
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+  $cartQtyStmt = $conn->prepare("SELECT quantity FROM cart WHERE user_id = ? AND product_id = ?");
+  $cartQtyStmt->bind_param("ii", $user_id, $product_id);
+  $cartQtyStmt->execute();
+  $cartRow = $cartQtyStmt->get_result()->fetch_assoc();
+  if ($cartRow && (int) $cartRow['quantity'] > 0) {
+    $initial_qty = (int) $cartRow['quantity'];
+  }
+}
+
+$errorMsg = "";
 
 // ==========================
 // FORM SUBMIT
 // ==========================
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
-  // SAFE POST VALUES
-  $product_id = isset($_POST['product_id']) ? $_POST['product_id'] : 0;
-
-  $product_name = isset($_POST['product_name']) ? $_POST['product_name'] : '';
-
-  $price = isset($_POST['price']) ? $_POST['price'] : 0;
-
-  $quantity = isset($_POST['quantity']) ? $_POST['quantity'] : 1;
-
-  $address = isset($_POST['final_address']) ? $_POST['final_address'] : '';
-
-  $payment = isset($_POST['payment_method']) ? $_POST['payment_method'] : 'COD';
-
-  $upi = isset($_POST['upi_id']) ? $_POST['upi_id'] : '';
-
-  // TOTAL PRICE
-  $total = $price * $quantity;
-
-  // ==========================
-  // CHECK STOCK
-  // ==========================
-  $stock_check = $conn->query("SELECT stock FROM products WHERE id='$product_id'");
-  $stock_data = $stock_check->fetch_assoc();
-
-  if ($stock_data['stock'] < $quantity) {
-    die("Only " . $stock_data['stock'] . " items left in stock");
+  // Quantity — sanitize, minimum 1
+  $quantity = isset($_POST['quantity']) ? (int) $_POST['quantity'] : 1;
+  if ($quantity < 1) {
+    $quantity = 1;
   }
 
-  // ==========================
-  // UPDATE STOCK
-  // ==========================
-  $conn->query("
-    UPDATE products 
-    SET stock = stock - $quantity 
-    WHERE id='$product_id'
-  ");
+  // Delivery details
+  $full_name   = trim($_POST['full_name'] ?? $user['name'] ?? '');
+  $mobile      = trim($_POST['mobile'] ?? $user['mobile'] ?? '');
+  $address     = trim($_POST['final_address'] ?? '');
+  $city        = trim($_POST['city'] ?? '');
+  $state       = trim($_POST['state'] ?? '');
+  $pincode     = trim($_POST['pincode'] ?? '');
+  $payment     = ($_POST['payment_method'] ?? 'COD') === 'UPI' ? 'UPI' : 'COD';
+  $upi_id      = trim($_POST['upi_id'] ?? '');
 
-  // ==========================
-  // INSERT ORDER
-  // ==========================
-  $insert = $conn->query("
-    INSERT INTO orders
-    (
-      product_id,
-      product_name,
-      price,
-      quantity,
-      total_price,
-      user_address,
-      payment_method,
-      upi_id,
-      user_id
-    )
-    VALUES
-    (
-      '$product_id',
-      '$product_name',
-      '$price',
-      '$quantity',
-      '$total',
-      '$address',
-      '$payment',
-      '$upi',
-      '$user_id'
-    )
-  ");
-
-  // ==========================
-  // SUCCESS
-  // ==========================
-  if ($insert) {
-
-    header("Location: order_success.php");
-    exit;
+  if ($full_name === '' || $mobile === '' || $address === '' || $city === '' || $state === '' || $pincode === '') {
+    $errorMsg = "Please fill in all delivery details.";
+  } elseif (!preg_match('/^\d{6}$/', $pincode)) {
+    $errorMsg = "Please enter a valid 6-digit pincode.";
   } else {
 
-    echo "Database Error : " . $conn->error;
+    // Delivery availability check — never trust the client-side check alone
+    $pinStmt = $conn->prepare("SELECT id FROM delivery_pincodes WHERE pincode = ? LIMIT 1");
+    $pinStmt->bind_param("s", $pincode);
+    $pinStmt->execute();
+    $pinAvailable = $pinStmt->get_result()->num_rows > 0;
+
+    if (!$pinAvailable) {
+      $errorMsg = "Sorry, we don't deliver to pincode {$pincode} yet.";
+    } else {
+
+      // Re-check stock right before placing order (fresh read)
+      $stockStmt = $conn->prepare("SELECT price, offer_price, stock FROM products WHERE id = ? AND status = 1");
+      $stockStmt->bind_param("i", $product_id);
+      $stockStmt->execute();
+      $stockRow = $stockStmt->get_result()->fetch_assoc();
+
+      if (!$stockRow) {
+        $errorMsg = "Product is no longer available.";
+      } elseif ($stockRow['stock'] < $quantity) {
+        $errorMsg = "Only " . $stockRow['stock'] . " item(s) left in stock.";
+      } else {
+
+        // Price is ALWAYS recalculated from DB — client can never change it
+        $server_base_price = (!empty($stockRow['offer_price']) && $stockRow['offer_price'] > 0)
+          ? $stockRow['offer_price']
+          : $stockRow['price'];
+
+        // Apply the same validated weight multiplier from earlier
+        $server_unit_price = round($server_base_price * $weight_multiplier, 2);
+
+        $total_amount = $server_unit_price * $quantity;
+
+        // ==========================
+        // TRANSACTION: stock -> orders -> order_items -> order_addresses
+        // ==========================
+        $conn->begin_transaction();
+
+        try {
+          // 1) Decrement stock (atomic, only if enough stock)
+          $upd = $conn->prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?");
+          $upd->bind_param("iii", $quantity, $product_id, $quantity);
+          $upd->execute();
+
+          if ($upd->affected_rows === 0) {
+            throw new Exception("Stock changed, please try again.");
+          }
+
+          // 2) Insert into orders
+          $insOrder = $conn->prepare(
+            "INSERT INTO orders (user_id, total_amount, payment_method, payment_status, order_status, address, mobile)
+           VALUES (?, ?, ?, 'Pending', 'Pending', ?, ?)"
+          );
+          $fullAddress = $address . ", " . $city . ", " . $state . " - " . $pincode;
+          $insOrder->bind_param("idsss", $user_id, $total_amount, $payment, $fullAddress, $mobile);
+          $insOrder->execute();
+          $order_id = $conn->insert_id;
+
+          // 3) Insert into order_items
+          $insItem = $conn->prepare(
+            "INSERT INTO order_items (order_id, product_id, price, quantity) VALUES (?, ?, ?, ?)"
+          );
+          $insItem->bind_param("iidi", $order_id, $product_id, $server_unit_price, $quantity);
+          $insItem->execute();
+
+          // 4) Insert into order_addresses
+          $insAddr = $conn->prepare(
+            "INSERT INTO order_addresses (order_id, name, mobile, address, city, state, pincode)
+           VALUES (?, ?, ?, ?, ?, ?, ?)"
+          );
+          $insAddr->bind_param("issssss", $order_id, $full_name, $mobile, $address, $city, $state, $pincode);
+          $insAddr->execute();
+
+          $conn->commit();
+
+          header("Location: order_success.php?order_id=" . $order_id);
+          exit;
+        } catch (Exception $e) {
+          $conn->rollback();
+          $errorMsg = "Could not place order: " . $e->getMessage();
+        }
+      }
+    } // closes pincode-availability else block
   }
 }
 
-// ==========================
-// FETCH USER ADDRESS
-// ==========================
-$sql = "SELECT address FROM users WHERE id='$user_id'";
-$result = $conn->query($sql);
-$user = $result->fetch_assoc();
-
-$address = $user['address'];
+$image_path = "Admin/uploads/" . $product['image'];
 ?>
 
 <!DOCTYPE html>
@@ -143,7 +222,9 @@ $address = $user['address'];
 
     .checkout {
       display: flex;
+      flex-wrap: wrap;
       width: 950px;
+      max-width: 100%;
       background: white;
       border-radius: 20px;
       overflow: hidden;
@@ -153,6 +234,7 @@ $address = $user['address'];
     .left {
       width: 60%;
       padding: 30px;
+      box-sizing: border-box;
     }
 
     .right {
@@ -160,6 +242,16 @@ $address = $user['address'];
       background: #fafafa;
       padding: 30px;
       border-left: 1px solid #eee;
+      box-sizing: border-box;
+    }
+
+    .error-box {
+      background: #ffe0e0;
+      color: #b30000;
+      padding: 10px 15px;
+      border-radius: 8px;
+      margin-bottom: 15px;
+      font-size: 14px;
     }
 
     .address-box {
@@ -169,33 +261,30 @@ $address = $user['address'];
       margin-bottom: 20px;
     }
 
-    .address-header {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 8px;
+    .address-box label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin: 10px 0 4px;
     }
 
-    #savedAddress {
-      font-size: 14px;
-      line-height: 1.5;
-    }
-
-    .edit-btn {
-      background: #ff7a18;
-      color: white;
-      border: none;
-      padding: 5px 10px;
-      border-radius: 6px;
-      cursor: pointer;
-    }
-
-    textarea {
+    .address-box input,
+    .address-box textarea {
       width: 100%;
-      margin-top: 10px;
-      padding: 10px;
+      padding: 8px 10px;
       border-radius: 8px;
-      display: none;
       border: 1px solid #ccc;
+      box-sizing: border-box;
+      font-family: inherit;
+    }
+
+    .row-2 {
+      display: flex;
+      gap: 10px;
+    }
+
+    .row-2>div {
+      flex: 1;
     }
 
     .qty-box {
@@ -288,6 +377,7 @@ $address = $user['address'];
       border-radius: 8px;
       border: 1px solid #ccc;
       margin-top: 10px;
+      box-sizing: border-box;
     }
 
     .product-img {
@@ -311,37 +401,45 @@ $address = $user['address'];
 
         <h2>Checkout</h2>
 
+        <?php if ($errorMsg) { ?>
+          <div class="error-box"><?php echo htmlspecialchars($errorMsg); ?></div>
+        <?php } ?>
+
         <form method="POST" id="orderForm">
 
-          <!-- HIDDEN INPUTS -->
-          <input type="hidden" name="product_id" value="<?php echo $product['id']; ?>">
+          <input type="hidden" name="payment_method" id="finalPayment" value="COD">
+          <input type="hidden" name="weight_multiplier" value="<?php echo htmlspecialchars($weight_multiplier); ?>">
 
-          <input type="hidden" name="product_name" value="<?php echo $product['name']; ?>">
-
-          <input type="hidden" name="price" id="priceInput" value="<?php echo $product['price']; ?>">
-
-          <input type="hidden" name="final_address" id="finalAddress">
-
-          <input type="hidden" name="payment_method" id="finalPayment">
-
-          <input type="hidden" name="upi_id" id="finalUpi">
-
-          <!-- ADDRESS -->
+          <!-- DELIVERY DETAILS -->
           <div class="address-box">
 
-            <div class="address-header">
-              <strong>Delivery Address</strong>
+            <strong>Delivery Details</strong>
 
-              <button type="button" class="edit-btn" onclick="toggleEdit()">
-                Change
-              </button>
+            <label>Full Name</label>
+            <input type="text" name="full_name" required
+              value="<?php echo htmlspecialchars($user['name'] ?? ''); ?>">
+
+            <label>Mobile Number</label>
+            <input type="text" name="mobile" required
+              value="<?php echo htmlspecialchars($user['mobile'] ?? ''); ?>">
+
+            <label>Address</label>
+            <textarea name="final_address" rows="2" required><?php echo htmlspecialchars($user['address'] ?? ''); ?></textarea>
+
+            <div class="row-2">
+              <div>
+                <label>City</label>
+                <input type="text" name="city" required>
+              </div>
+              <div>
+                <label>State</label>
+                <input type="text" name="state" required>
+              </div>
             </div>
 
-            <p id="savedAddress">
-              <?php echo $address; ?>
-            </p>
-
-            <textarea id="addressInput"><?php echo $address; ?></textarea>
+            <label>Pincode</label>
+            <input type="text" name="pincode" id="pincodeInput" required maxlength="6" pattern="\d{6}" placeholder="6-digit pincode">
+            <div id="pincodeMsg" style="font-size:13px; margin-top:5px;"></div>
 
           </div>
 
@@ -349,51 +447,31 @@ $address = $user['address'];
           <label>Quantity</label>
 
           <div class="qty-box">
-
             <button type="button" onclick="decreaseQty()">−</button>
-
-            <input type="text" id="qty" name="quantity" value="1" readonly>
-
+            <input type="text" id="qty" name="quantity" value="<?php echo (int) $initial_qty; ?>" readonly>
             <button type="button" onclick="increaseQty()">+</button>
-
           </div>
 
           <!-- PAYMENT -->
           <h3>Payment Method</h3>
 
           <div class="payment">
-
-            <input type="radio" id="cod" checked>
+            <input type="radio" id="cod" name="payment_option" checked>
             <label for="cod">COD</label>
 
-            <input type="radio" id="upi">
+            <input type="radio" id="upi" name="payment_option">
             <label for="upi">UPI</label>
-
           </div>
 
-          <!-- UPI -->
           <div id="upiSection">
-
             <p><strong>Scan & Pay</strong></p>
-
             <img id="qrImg" width="180">
-
             <p>OR</p>
-
-            <input type="text"
-              id="upiInput"
-              placeholder="Enter UPI ID">
-
+            <input type="text" id="upiInputDisplay" placeholder="Enter UPI ID">
+            <input type="hidden" name="upi_id" id="finalUpi">
           </div>
 
-          <!-- BUTTON -->
-          <button type="button"
-            class="place-btn"
-            onclick="submitOrder()">
-
-            Place Order
-
-          </button>
+          <button type="submit" class="place-btn" id="placeOrderBtn" disabled>Place Order</button>
 
         </form>
 
@@ -404,32 +482,25 @@ $address = $user['address'];
 
         <div class="summary-box">
 
-          <?php
-          $image_path = "admin/uploads/" . $product['image'];
-          ?>
-
-          <img src="<?php echo $image_path; ?>"
-            class="product-img">
+          <img src="<?php echo htmlspecialchars($image_path); ?>" class="product-img">
 
           <h3>Order Summary</h3>
 
           <div class="price">
-            <span><?php echo $product['name']; ?></span>
-            <span>₹<?php echo $product['price']; ?></span>
+            <span><?php echo htmlspecialchars($product['name']); ?> (<?php echo htmlspecialchars($weightLabel); ?>)</span>
+            <span>₹<?php echo htmlspecialchars($unit_price); ?></span>
           </div>
 
           <div class="price">
             <span>Qty</span>
-            <span id="qtyDisplay">1</span>
+            <span id="qtyDisplay"><?php echo (int) $initial_qty; ?></span>
           </div>
 
           <hr>
 
           <div class="price total">
             <span>Total</span>
-            <span id="total">
-              ₹<?php echo $product['price']; ?>
-            </span>
+            <span id="total">₹<?php echo htmlspecialchars($unit_price * $initial_qty); ?></span>
           </div>
 
         </div>
@@ -441,128 +512,124 @@ $address = $user['address'];
   </div>
 
   <script>
-    let qty = 1;
+    let qty = <?php echo (int) $initial_qty; ?>;
+    let price = <?php echo (float) $unit_price; ?>;
+    const productId = <?php echo (int) $product['id']; ?>;
+    const maxStock = <?php echo (int) $product['stock']; ?>;
 
-    let price = <?php echo $product['price']; ?>;
-
-    // ======================
-    // QUANTITY
-    // ======================
     function increaseQty() {
-
+      if (qty >= maxStock) {
+        alert("Only " + maxStock + " item(s) available in stock.");
+        return;
+      }
       qty++;
-
       updateQty();
+      syncCartQuantity(1);
     }
 
     function decreaseQty() {
-
       if (qty > 1) {
-
         qty--;
-
         updateQty();
+        syncCartQuantity(-1);
       }
     }
 
     function updateQty() {
-
       document.getElementById("qty").value = qty;
-
       document.getElementById("qtyDisplay").innerText = qty;
-
-      document.getElementById("total").innerText =
-        "₹" + (qty * price);
+      document.getElementById("total").innerText = "₹" + (qty * price);
     }
 
-    // ======================
-    // ADDRESS EDIT
-    // ======================
-    let editing = false;
-
-    function toggleEdit() {
-
-      editing = !editing;
-
-      let input =
-        document.getElementById("addressInput");
-
-      let saved =
-        document.getElementById("savedAddress");
-
-      if (editing) {
-
-        input.style.display = "block";
-
-      } else {
-
-        input.style.display = "none";
-
-        saved.innerText = input.value;
-      }
+    // Keep the cart in sync with whatever quantity is chosen on this checkout page —
+    // so if the person leaves without placing the order, the cart reflects their latest choice.
+    function syncCartQuantity(change) {
+      fetch("update-cart.php", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: `product_id=${productId}&change=${change}`
+      }).catch(() => {
+        // Non-critical — the order itself still uses the quantity shown on this page
+      });
     }
 
-    // ======================
-    // PAYMENT
-    // ======================
-    const upi =
-      document.getElementById("upi");
-
-    const cod =
-      document.getElementById("cod");
-
-    const upiSection =
-      document.getElementById("upiSection");
+    const upi = document.getElementById("upi");
+    const cod = document.getElementById("cod");
+    const upiSection = document.getElementById("upiSection");
 
     upi.addEventListener("change", () => {
-
       if (upi.checked) {
-
         upiSection.style.display = "block";
-
+        document.getElementById("finalPayment").value = "UPI";
         document.getElementById("qrImg").src =
           "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=merchant@upi&pn=Laddoo&am=" + (qty * price);
       }
     });
 
     cod.addEventListener("change", () => {
-
       if (cod.checked) {
-
         upiSection.style.display = "none";
+        document.getElementById("finalPayment").value = "COD";
       }
     });
 
-    // ======================
-    // FINAL SUBMIT
-    // ======================
-    function prepareOrder() {
-
-      let address =
-        document.getElementById("savedAddress").innerText;
-
-      let payment =
-        upi.checked ? "UPI" : "COD";
-
-      let upiValue =
-        document.getElementById("upiInput").value;
-
-      document.getElementById("finalAddress").value =
-        address;
-
-      document.getElementById("finalPayment").value =
-        payment;
-
+    document.getElementById("orderForm").addEventListener("submit", function() {
       document.getElementById("finalUpi").value =
-        upiValue;
-    }
+        document.getElementById("upiInputDisplay").value;
+    });
 
-    function submitOrder() {
+    // ======================
+    // LIVE PINCODE CHECK
+    // ======================
+    const pincodeInput = document.getElementById("pincodeInput");
+    const pincodeMsg = document.getElementById("pincodeMsg");
+    const placeOrderBtn = document.getElementById("placeOrderBtn");
 
-      prepareOrder();
+    let pincodeDebounce = null;
 
-      document.getElementById("orderForm").submit();
-    }
+    pincodeInput.addEventListener("input", function() {
+      const pin = this.value.trim();
+
+      placeOrderBtn.disabled = true;
+      clearTimeout(pincodeDebounce);
+
+      if (!/^\d{6}$/.test(pin)) {
+        pincodeMsg.textContent = pin.length > 0 ? "Enter a valid 6-digit pincode" : "";
+        pincodeMsg.style.color = "#b30000";
+        return;
+      }
+
+      pincodeMsg.textContent = "Checking availability...";
+      pincodeMsg.style.color = "#888";
+
+      pincodeDebounce = setTimeout(() => {
+        fetch("check_pincode.php", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body: "pincode=" + encodeURIComponent(pin)
+          })
+          .then(res => res.text())
+          .then(result => {
+            if (result.trim() === "available") {
+              pincodeMsg.textContent = "✓ Delivery available at this pincode";
+              pincodeMsg.style.color = "#28a745";
+              placeOrderBtn.disabled = false;
+            } else {
+              pincodeMsg.textContent = "✗ Sorry, we don't deliver here yet";
+              pincodeMsg.style.color = "#b30000";
+              placeOrderBtn.disabled = true;
+            }
+          })
+          .catch(() => {
+            pincodeMsg.textContent = "Could not verify pincode. Please try again.";
+            pincodeMsg.style.color = "#b30000";
+          });
+      }, 400);
+    });
   </script>
 
 </body>

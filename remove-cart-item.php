@@ -1,8 +1,22 @@
 <?php
-session_start();
-$conn = new mysqli("localhost", "root", "", "laddoo");
+include_once __DIR__ . '/config/session.php';
+include 'config/db.php';
 
-$user_id = $_SESSION['user_id'];
-$product_id = $_POST['product_id'];
+if (!isset($_SESSION['user_id'])) {
+  http_response_code(401);
+  die("Please login again.");
+}
 
-$conn->query("DELETE FROM cart WHERE user_id='$user_id' AND product_id='$product_id'");
+$user_id    = (int) $_SESSION['user_id'];
+$product_id = isset($_POST['product_id']) ? (int) $_POST['product_id'] : 0;
+
+if ($product_id <= 0) {
+  http_response_code(400);
+  die("Invalid request.");
+}
+
+$stmt = $conn->prepare("DELETE FROM cart WHERE user_id = ? AND product_id = ?");
+$stmt->bind_param("ii", $user_id, $product_id);
+$stmt->execute();
+
+echo "ok";

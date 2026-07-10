@@ -98,41 +98,47 @@
     .btn-group {
       display: flex;
       justify-content: center;
-      gap: 10px;
+      gap: 16px;
       margin-top: 10px;
+      align-items: center;
     }
 
     /* BUY BUTTON (RECTANGLE) */
     .buy-btn {
-      background: #ff6f00;
+      background: #4caf50;
       color: #fff;
       border: none;
-      padding: 6px 12px;
+      padding: 8px 16px;
       border-radius: 6px;
-      /* FIXED SHAPE */
-      transition: 0.3s;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
     }
 
     /* BUY HOVER */
     .buy-btn:hover {
-      background: #e65100;
-      transform: scale(1.05);
+      background: #388e3c;
+      transform: scale(1.08);
     }
 
     /* CART BUTTON (RECTANGLE) */
     .cart-btn {
-      background: #000;
+      background: #000000;
       color: #fff;
       border: none;
-      padding: 6px 10px;
+      padding: 8px 12px;
       border-radius: 6px;
-      /* FIXED SHAPE */
-      transition: 0.3s;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: all 0.3s ease;
     }
 
     .cart-btn:hover {
-      background: #333;
-      transform: scale(1.1);
+      background: #000000;
+      transform: scale(1.08);
     }
 
     /* FADE ANIMATION */
@@ -176,7 +182,7 @@
         <p class="price">₹600</p>
         <div class="btn-group">
           <a href="cashew_page.php"><button class="buy-btn">Buy</button></a>
-          <button class="cart-btn" data-name="Cashew" data-price="600">🛒</button>
+          <button class="cart-btn" data-id="93">🛒</button>
         </div>
       </div>
     </div>
@@ -189,7 +195,7 @@
         <p class="price">₹325</p>
         <div class="btn-group">
           <a href="almond_page.php"><button class="buy-btn">Buy</button></a>
-          <button class="cart-btn" data-name="Almond" data-price="325">🛒</button>
+          <button class="cart-btn" data-id="103">🛒</button>
         </div>
       </div>
     </div>
@@ -202,7 +208,7 @@
         <p class="price">₹250</p>
         <div class="btn-group">
           <a href="dates_page.php"><button class="buy-btn">Buy</button></a>
-          <button class="cart-btn" data-name="Dates" data-price="250">🛒</button>
+          <button class="cart-btn" data-id="95">🛒</button>
         </div>
       </div>
     </div>
@@ -214,7 +220,7 @@
         <p class="price">₹799</p>
         <div class="btn-group">
           <a href="MixedDryFruits_page.php"><button class="buy-btn">Buy</button></a>
-          <button class="cart-btn" data-name="Mixed Dry Fruits" data-price="799">🛒</button>
+          <button class="cart-btn" data-id="102">🛒</button>
         </div>
       </div>
     </div>
@@ -226,7 +232,7 @@
         <p class="price">₹200</p>
         <div class="btn-group">
           <a href="drygrapes_page.php"><button class="buy-btn">Buy</button></a>
-          <button class="cart-btn" data-name="Dry Grapes" data-price="200">🛒</button>
+          <button class="cart-btn" data-id="96">🛒</button>
         </div>
       </div>
     </div>
@@ -240,7 +246,7 @@
         <p class="price">₹420</p>
         <div class="btn-group">
           <a href="pista_page.php"><button class="buy-btn">Buy</button></a>
-          <button class="cart-btn" data-name="Pista Premium" data-price="420">🛒</button>
+          <button class="cart-btn" data-id="100">🛒</button>
         </div>
       </div>
     </div>
@@ -252,7 +258,7 @@
         <p class="price">₹950</p>
         <div class="btn-group">
           <a href="walnut_page.php"><button class="buy-btn">Buy</button></a>
-          <button class="cart-btn" data-name="Walnut" data-price="950">🛒</button>
+          <button class="cart-btn" data-id="101">🛒</button>
         </div>
       </div>
     </div>
@@ -264,7 +270,7 @@
         <p class="price">₹780</p>
         <div class="btn-group">
           <a href="anjeer_page.php"><button class="buy-btn">Buy</button></a>
-          <button class="cart-btn" data-name="Anjeer" data-price="780">🛒</button>
+          <button class="cart-btn" data-id="92">🛒</button>
         </div>
       </div>
     </div>
@@ -276,7 +282,7 @@
         <p class="price">₹180</p>
         <div class="btn-group">
           <a href="peanuts_page.php"><button class="buy-btn">Buy</button></a>
-          <button class="cart-btn" data-name="Peanuts" data-price="180">🛒</button>
+          <button class="cart-btn" data-id="97">🛒</button>
         </div>
       </div>
     </div>
@@ -286,33 +292,18 @@
   <script>
     document.querySelectorAll(".cart-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-
-        let cart = JSON.parse(localStorage.getItem("cart")) || [];
-
-        let item = {
-          name: btn.dataset.name,
-          price: Number(btn.dataset.price),
-          qty: 1
-        };
-
-        let exist = cart.find(p => p.name === item.name);
-
-        if (exist) {
-          exist.qty++;
-        } else {
-          cart.push(item);
-        }
-
-        localStorage.setItem("cart", JSON.stringify(cart));
-
-        // ✅ LIVE UPDATE TRIGGER
-        if (typeof updateCartCount === "function") {
-          updateCartCount();
-        }
-
-        // ✅ STORAGE EVENT (for header sync)
-        window.dispatchEvent(new Event("storage"));
-
+        let productId = btn.dataset.id;
+        fetch("add-to-cart.php", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded"
+          },
+          body: "product_id=" + productId
+        })
+        .then(() => {
+          // Redirect to cart page
+          window.location.href = "cart.php";
+        });
       });
     });
   </script>
