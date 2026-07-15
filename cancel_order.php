@@ -47,8 +47,8 @@ try {
 
   $status = strtolower((string) $order['order_status']);
 
-  // Only allow cancelling before it has shipped
-  if (!in_array($status, ['pending', 'confirmed'], true)) {
+  // Only allow cancelling before it has been delivered
+  if (!in_array($status, ['pending', 'confirmed', 'shipped'], true)) {
     respond(["success" => false, "message" => "This order can no longer be cancelled."]);
   }
 

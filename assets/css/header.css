@@ -3,7 +3,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 16px 30px;
+  padding: 24px 30px;
   border-bottom: 1px solid #ddd;
   margin: 0;
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
@@ -15,7 +15,7 @@
 
 .logo h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: 28px; /* Increased from 24px */
   font-family: 'Comic Sans MS', cursive;
 }
 
@@ -27,7 +27,7 @@
 .logo p {
   margin: 5px 0 0 0;
   font-family: 'Comic Sans MS', cursive;
-  font-size: 14px;
+  font-size: 16px; /* Increased from 14px */
 }
 
 .search-box {
@@ -116,7 +116,7 @@
   text-decoration: none;
   color: black;
   text-align: center;
-  font-size: 14px;
+  font-size: 17px; /* Increased from 14px */
 }
 
 .icon-link i {
@@ -138,16 +138,30 @@
 }
 
 /* 🔥 MARQUEE STYLE (NEW) */
+header {
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
 .p1 {
   color: white;
   background: red;
   /* dark strip */
   padding: 10px 0;
-  font-size: 17px;
+  font-size: 20px; /* Reduced from 22px */
   text-align: center;
+  margin: 0 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
 }
 
-
+.p1 marquee {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
 .search-box {
   position: relative;
   width: 100%;
@@ -157,10 +171,25 @@
 
 .search-box input {
   width: 100%;
-  padding: 10px 15px;
+  padding: 10px 45px 10px 15px; /* Added 45px right padding for icon spacing */
   border: 1px solid #ccc;
   border-radius: 25px;
   outline: none;
+}
+
+.search-icon {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.search-icon:hover {
+  transform: translateY(-50%) scale(1.15); /* Zoom effect on hover */
 }
 
 .suggestion-item {
@@ -311,4 +340,38 @@
 .dropdown-menu-custom {
   right: 0;
   left: auto;
+}
+
+/* Responsive Nav Links & Logo Sizes */
+@media (max-width: 768px) {
+  .logo h1 {
+    font-size: 23px; /* Scaled down from 28px */
+  }
+  .logo p {
+    font-size: 13px; /* Scaled down from 16px */
+  }
+  .icons {
+    gap: 12px; /* Less gap to prevent wrap */
+  }
+  .icon-link {
+    font-size: 15px; /* Scaled down from 17px */
+  }
+}
+
+@media (max-width: 576px) {
+  .logo h1 {
+    font-size: 19px; /* Scaled down further */
+  }
+  .logo p {
+    font-size: 11px; /* Scaled down further */
+  }
+  .icons {
+    gap: 8px; /* Compact spacing */
+  }
+  .icon-link {
+    font-size: 13px; /* Compact fonts */
+  }
+  .header {
+    padding: 16px 15px; /* Reduce vertical padding on mobile */
+  }
 }

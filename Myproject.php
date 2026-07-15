@@ -89,6 +89,10 @@ include 'config/db.php';
                                     placeholder="Password"
                                     required>
 
+                                <div class="text-end mb-3" style="margin-top: -10px;">
+                                    <a href="forgot_password.php" style="text-decoration: none; color: #ff6f00; font-size: 0.88rem;">Forgot Password?</a>
+                                </div>
+
                                 <button class="btn btn-success w-100"
                                     name="login">
 
@@ -194,7 +198,7 @@ include 'config/db.php';
                             onclick="window.location.href='product.php?id=<?php echo $row['product_id']; ?>'"
                             style="background-color: <?php echo $bgColor; ?>; cursor:pointer;">
 
-                            <img src="<?php echo $leftImage; ?>" class="left-img">
+                            <img src="<?php echo $leftImage; ?>" class="left-img" draggable="false">
 
                             <div class="center-text">
 
@@ -204,7 +208,7 @@ include 'config/db.php';
 
                             </div>
 
-                            <img src="<?php echo $rightImage; ?>" class="right-img">
+                            <img src="<?php echo $rightImage; ?>" class="right-img" draggable="false">
 
                         </div>
 
@@ -254,7 +258,7 @@ include 'config/db.php';
             <div class="collection-item"
                 onclick="openProduct('sbsdetail.php')">
 
-                <img src="uploads/Product img/Besan laddu/Besan_Laddu.webp">
+                <img src="Admin/Product img/Besan laddu/Besan_Laddu.webp">
 
                 <p>
                     <a href="sbsdetail.php"
@@ -269,7 +273,7 @@ include 'config/db.php';
 
             <div class="collection-item">
 
-                <img src="uploads/Product img/Makar Sankranti/1000_F_185988595_W0uPbomLjKKxjyuDrsWnOxqusYNN9dgV.jpg">
+                <img src="Admin/Product img/Makar Sankranti/1000_F_185988595_W0uPbomLjKKxjyuDrsWnOxqusYNN9dgV.jpg">
 
                 <p>
                     <a href="msdetail.php"
@@ -284,7 +288,7 @@ include 'config/db.php';
 
             <div class="collection-item">
 
-                <img src="uploads/Product img/Best combo/IMG_8219_1.webp">
+                <img src="Admin/Product img/Best combo/IMG_8219_1.webp">
 
                 <p>
                     <a href="bcdetail.php"
@@ -299,7 +303,7 @@ include 'config/db.php';
 
             <div class="collection-item">
 
-                <img src="uploads/Product img/Raksha Bandhan/traditional-raksha-bandhan-scene-featuring-rakhi-plate-bundi-laddu-sweet_1257902-3161.jpg">
+                <img src="Admin/Product img/Raksha Bandhan/traditional-raksha-bandhan-scene-featuring-rakhi-plate-bundi-laddu-sweet_1257902-3161.jpg">
 
                 <p>
                     <a href="rbcdetail.php"
@@ -314,7 +318,7 @@ include 'config/db.php';
 
             <div class="collection-item">
 
-                <img src="uploads/Product img/Diwali Special/istockphoto-864466356-612x612.jpg">
+                <img src="Admin/Product img/Diwali Special/istockphoto-864466356-612x612.jpg">
 
                 <p>
                     <a href="dsdetail.php"
@@ -329,7 +333,7 @@ include 'config/db.php';
 
             <div class="collection-item">
 
-                <img src="uploads/Product img/Healthy & Nutritions/indian-sweet-dry-fruits-nuts-600nw-2117792204.webp">
+                <img src="Admin/Product img/Healthy & Nutritions/indian-sweet-dry-fruits-nuts-600nw-2117792204.webp">
 
                 <p>
                     <a href="hndetail.php"
@@ -446,6 +450,15 @@ include 'config/db.php';
                             </button>
 
                         </form>
+
+                        <!-- FAVORITE -->
+                        <?php 
+                        $is_fav = in_array($product['id'], $favIds); 
+                        $heart_class = $is_fav ? 'bi-heart-fill' : 'bi-heart';
+                        ?>
+                        <button class="fav-btn fav-btn-inline" data-id="<?php echo $product['id']; ?>" title="<?php echo $is_fav ? 'Remove from Favorites' : 'Add to Favorites'; ?>">
+                            <i class="bi <?php echo $heart_class; ?>"></i>
+                        </button>
 
                     </div>
 

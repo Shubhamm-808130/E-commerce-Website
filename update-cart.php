@@ -10,6 +10,7 @@ if (!isset($_SESSION['user_id'])) {
 $user_id    = (int) $_SESSION['user_id'];
 $product_id = isset($_POST['product_id']) ? (int) $_POST['product_id'] : 0;
 $change     = isset($_POST['change']) ? (int) $_POST['change'] : 0;
+$weight_multiplier = isset($_POST['weight_multiplier']) ? (float)$_POST['weight_multiplier'] : 1.00;
 
 if ($product_id <= 0 || $change === 0) {
   http_response_code(400);
@@ -23,8 +24,8 @@ if ($change > 0) {
   $stockStmt->execute();
   $product = $stockStmt->get_result()->fetch_assoc();
 
-  $cartStmt = $conn->prepare("SELECT quantity FROM cart WHERE user_id = ? AND product_id = ?");
-  $cartStmt->bind_param("ii", $user_id, $product_id);
+  $cartStmt = $conn->prepare("SELECT quantity FROM cart WHERE user_id = ? AND product_id = ? AND weight_multiplier = ?");
+  $cartStmt->bind_param("iid", $user_id, $product_id, $weight_multiplier);
   $cartStmt->execute();
   $cartRow = $cartStmt->get_result()->fetch_assoc();
 
@@ -36,8 +37,8 @@ if ($change > 0) {
   }
 }
 
-$stmt = $conn->prepare("UPDATE cart SET quantity = quantity + ? WHERE user_id = ? AND product_id = ?");
-$stmt->bind_param("iii", $change, $user_id, $product_id);
+$stmt = $conn->prepare("UPDATE cart SET quantity = quantity + ? WHERE user_id = ? AND product_id = ? AND weight_multiplier = ?");
+$stmt->bind_param("iiid", $change, $user_id, $product_id, $weight_multiplier);
 $stmt->execute();
 
 // Clean up any items that dropped to zero or below — scoped to this user only

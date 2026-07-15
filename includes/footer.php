@@ -32,17 +32,17 @@
   <div class="footer-column">
     <div class="footer-section">
       <h3>Products</h3>
-      <a href="#">Classic Laddoo</a>
-      <a href="#">Dry Fruits</a>
+      <a href="category.php?cat_id=1">Classic Laddoo</a>
+      <a href="category.php?cat_id=2">Dry Fruits</a>
     </div>
 
     <div class="footer-section">
       <h3>Policies</h3>
-      <a href="#">Privacy Policy</a>
-      <a href="#">Terms and Conditions</a>
-      <a href="#">Shipping Policy</a>
-      <a href="#">Payment Policy</a>
-      <a href="#">Refund Policy</a>
+      <a href="privacy_policy.php">Privacy Policy</a>
+      <a href="terms_and_conditions.php">Terms and Conditions</a>
+      <a href="shipping_policy.php">Shipping Policy</a>
+      <a href="payment_policy.php">Payment Policy</a>
+      <a href="refund_policy.php">Refund Policy</a>
     </div>
   </div>
 
@@ -60,10 +60,10 @@
   <div class="footer-column right-section">
     <div class="footer-section">
       <h3>Quick Links</h3>
-      <a href="#">About Us</a>
-      <a href="#">Contact Us</a>
-      <a href="#">Store Locations</a>
-      <a href="#">Safety Guidelines</a>
+      <a href="about_us.php">About Us</a>
+      <a href="contact_us.php">Contact Us</a>
+      <a href="store_locations.php">Store Locations</a>
+      <a href="safety_guidelines.php">Safety Guidelines</a>
     </div>
 
     <div class="footer-section">

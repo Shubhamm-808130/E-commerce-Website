@@ -1,4 +1,7 @@
 <?php
 include_once __DIR__ . '/../config/session.php';
-session_destroy();
-header("location:login.php");
+
+unset($_SESSION['admin']);
+
+header("Location: login.php");
+exit();

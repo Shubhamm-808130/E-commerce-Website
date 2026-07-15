@@ -201,7 +201,7 @@ $addr = $addrStmt->get_result()->fetch_assoc();
         </div>
       </div>
 
-      <a href="dashboard.php" class="btn-home">View My Orders</a>
+      <a href="order_history.php" class="btn-home">View My Orders</a>
       <a href="Myproject.php" class="btn-home" style="background:#666; margin-top:10px;">Continue Shopping</a>
 
     </div>

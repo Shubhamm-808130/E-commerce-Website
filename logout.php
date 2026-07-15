@@ -1,10 +1,8 @@
 <?php
 include_once __DIR__ . '/config/session.php';
 
-$_SESSION = [];
-session_unset();
-session_destroy();
-setcookie(session_name(), '', time() - 3600, '/');
+unset($_SESSION['user_id']);
+unset($_SESSION['user_name']);
 
 header("Location: Myproject.php");
 exit();

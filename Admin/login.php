@@ -10,8 +10,8 @@ if (isset($_GET['reset']) && $_GET['reset'] === 'success') {
 }
 
 if (isset($_POST['login'])) {
-  $u = mysqli_real_escape_string($conn, $_POST['username']);
-  $p = $_POST['password'];
+  $u = mysqli_real_escape_string($conn, trim($_POST['username'] ?? ''));
+  $p = $_POST['password'] ?? '';
 
   $query = mysqli_query($conn, "SELECT * FROM admin WHERE username='$u'");
   $admin = mysqli_fetch_assoc($query);

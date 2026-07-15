@@ -49,14 +49,14 @@ if (!isset($conn)) {
       border-radius: 2px;
     }
 
-    /* ===== PRODUCT GRID ===== */
+    /* ===== PRODUCT GRID (ROW LIST VIEW) ===== */
     .product-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 30px;
-      padding: 40px 20px;
-      max-width: 1200px;
+      display: flex;
+      flex-direction: column;
+      gap: 25px;
+      max-width: 1000px;
       margin: 0 auto;
+      padding: 40px 20px;
     }
 
     .product-card {
@@ -64,64 +64,135 @@ if (!isset($conn)) {
       padding: 20px;
       border: 1px solid #ddd;
       border-radius: 12px;
-      text-align: center;
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
       transition: transform 0.3s ease, box-shadow 0.3s ease;
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       align-items: center;
     }
 
     .product-card:hover {
-      transform: translateY(-6px);
-      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.12);
+      transform: scale(1.02);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
     }
 
     .product-card img {
-      width: 100%;
-      height: 210px;
+      width: 220px;
+      height: 180px;
       object-fit: cover;
       border-radius: 10px;
-      margin-bottom: 15px;
+      margin-bottom: 0;
+      margin-right: 20px;
       background-color: #fafafa;
+      flex-shrink: 0;
     }
 
-    .product-card h3 {
-      font-size: 1.15rem;
-      margin-bottom: 10px;
+    .card-content {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      text-align: left;
+    }
+
+    .card-content h3 {
+      font-size: 1.25rem;
+      margin-bottom: 8px;
       color: #333;
       font-weight: bold;
     }
 
-    .product-card p {
+    .card-content p {
       font-size: 0.95rem;
       margin-bottom: 15px;
       color: #555;
       flex-grow: 1;
     }
 
+    .bottom-row {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
     .product-card .price {
       color: #e91e63;
       font-weight: bold;
-      font-size: 1.2rem;
-      margin-bottom: 15px;
+      font-size: 1.25rem;
     }
 
     .product-card .stock {
       color: #e53935;
       font-weight: bold;
       font-size: 0.88rem;
-      margin-bottom: 10px;
+      margin-right: 15px;
     }
 
     /* ===== BUTTONS ===== */
     .sbs-btn-group {
       display: flex;
       gap: 15px;
-      justify-content: center;
       align-items: center;
-      margin-top: 10px;
-      width: 100%;
+    }
+
+    .sbs-buy-btn {
+      background: #4caf50;
+      color: white;
+      border: none;
+      padding: 8px 18px;
+      font-size: 0.9rem;
+      font-weight: bold;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-decoration: none;
+    }
+
+    .sbs-buy-btn:hover {
+      background: #388e3c;
+    }
+
+    .sbs-cart-btn {
+      background: #000;
+      color: #fff;
+      border: none;
+      width: 38px;
+      height: 36px;
+      border-radius: 5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      transition: all 0.3s ease;
+    }
+
+    .sbs-cart-btn:hover {
+      background: #000;
+    }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 768px) {
+      .product-card {
+        flex-direction: column;
+      }
+
+      .product-card img {
+        width: 100%;
+        height: 200px;
+        margin-right: 0;
+        margin-bottom: 15px;
+      }
+
+      .card-content {
+        text-align: center;
+      }
+
+      .bottom-row {
+        flex-direction: column;
+        gap: 15px;
+      }
     }
 
     .sbs-buy-btn {
@@ -316,29 +387,43 @@ if (!isset($conn)) {
     ?>
         <div class="product-card">
           <img src="<?php echo $image; ?>" alt="<?php echo htmlspecialchars($product['name']); ?>">
-          <h3><?php echo htmlspecialchars($product['name']); ?></h3>
-          <p><?php echo htmlspecialchars($product['description']); ?></p>
-          <div class="price">₹<?php echo $price; ?></div>
+          <div class="card-content">
+            <h3><?php echo htmlspecialchars($product['name']); ?></h3>
+            <p><?php echo htmlspecialchars($product['description']); ?></p>
+            
+            <div class="bottom-row">
+              <div class="price">₹<?php echo $price; ?></div>
+              
+              <div class="sbs-btn-group">
+                <?php if ($outOfStock): ?>
+                  <span class="stock">Out of Stock</span>
+                <?php endif; ?>
 
-          <?php if ($outOfStock): ?>
-            <p class="stock">Out of Stock</p>
-          <?php endif; ?>
+                <!-- BUY NOW -->
+                <a href="product.php?id=<?php echo $product['id']; ?>" style="text-decoration:none;">
+                  <button class="sbs-buy-btn" <?php if ($outOfStock) echo 'disabled'; ?>>
+                    Buy Now
+                  </button>
+                </a>
 
-          <div class="sbs-btn-group">
-            <!-- BUY NOW -->
-            <a href="product.php?id=<?php echo $product['id']; ?>" style="text-decoration:none;">
-              <button class="sbs-buy-btn" <?php if ($outOfStock) echo 'disabled'; ?>>
-                Buy Now
-              </button>
-            </a>
+                <!-- ADD TO CART -->
+                <form action="add-to-cart.php" method="POST" style="margin:0;">
+                  <input type="hidden" name="product_id" value="<?php echo $product['id']; ?>">
+                  <button type="submit" class="sbs-cart-btn" <?php if ($outOfStock) echo 'disabled'; ?>>
+                    🛒
+                  </button>
+                </form>
 
-            <!-- ADD TO CART -->
-            <form action="add-to-cart.php" method="POST" style="margin:0;">
-              <input type="hidden" name="product_id" value="<?php echo $product['id']; ?>">
-              <button type="submit" class="sbs-cart-btn" <?php if ($outOfStock) echo 'disabled'; ?>>
-                🛒
-              </button>
-            </form>
+                <!-- FAVORITE -->
+                <?php 
+                $is_fav = in_array($product['id'], $favIds); 
+                $heart_class = $is_fav ? 'bi-heart-fill' : 'bi-heart';
+                ?>
+                <button class="fav-btn fav-btn-inline" data-id="<?php echo $product['id']; ?>" title="<?php echo $is_fav ? 'Remove from Favorites' : 'Add to Favorites'; ?>">
+                  <i class="bi <?php echo $heart_class; ?>"></i>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       <?php

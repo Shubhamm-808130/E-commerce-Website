@@ -27,7 +27,15 @@
   font-weight: bold;
 }
 
-.footer-section a,
+.footer-section a {
+  font-size: 18px;
+  color: #000;
+  text-decoration: none;
+  display: block;
+  width: fit-content;
+  margin: 4px 0;
+}
+
 .footer-section p,
 .footer-section span {
   font-size: 18px;

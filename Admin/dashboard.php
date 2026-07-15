@@ -13,6 +13,8 @@ if (!isset($_SESSION['admin'])) {
 $p = $conn->query("SELECT COUNT(*) as total FROM products")->fetch_assoc();
 $o = $conn->query("SELECT COUNT(*) as total FROM orders")->fetch_assoc();
 $s = $conn->query("SELECT SUM(quantity) as total FROM order_items")->fetch_assoc();
+$c = $conn->query("SELECT COUNT(*) as total FROM orders WHERE order_status = 'Cancelled'")->fetch_assoc();
+$r = $conn->query("SELECT COUNT(*) as total FROM orders WHERE order_status = 'Returned'")->fetch_assoc();
 
 // ==========================
 // SALES ANALYTICS — last 6 months order count + revenue
@@ -35,6 +37,46 @@ for ($i = 5; $i >= 0; $i--) {
   $monthLabels[] = $label;
   $monthOrderCounts[] = (int) $row['cnt'];
   $monthRevenue[] = (float) $row['revenue'];
+}
+
+// MULTI-LINE CHART DATA: last 6 months trend for Ordered, Cancelled, Delivered, Returned
+$trendLabels = [];
+$trendOrdered = [];
+$trendCancelled = [];
+$trendDelivered = [];
+$trendReturned = [];
+
+for ($i = 5; $i >= 0; $i--) {
+  $monthStart = date('Y-m-01', strtotime("-$i months"));
+  $monthEnd   = date('Y-m-t', strtotime("-$i months"));
+  $label      = date('M Y', strtotime($monthStart));
+  $endDateTime = $monthEnd . " 23:59:59";
+
+  $trendLabels[] = $label;
+
+  // 1) Total Orders placed in this month
+  $st1 = $conn->prepare("SELECT COUNT(*) as cnt FROM orders WHERE order_date BETWEEN ? AND ?");
+  $st1->bind_param("ss", $monthStart, $endDateTime);
+  $st1->execute();
+  $trendOrdered[] = (int)$st1->get_result()->fetch_assoc()['cnt'];
+
+  // 2) Delivered orders in this month
+  $st2 = $conn->prepare("SELECT COUNT(*) as cnt FROM orders WHERE order_status = 'Delivered' AND order_date BETWEEN ? AND ?");
+  $st2->bind_param("ss", $monthStart, $endDateTime);
+  $st2->execute();
+  $trendDelivered[] = (int)$st2->get_result()->fetch_assoc()['cnt'];
+
+  // 3) Cancelled orders in this month
+  $st3 = $conn->prepare("SELECT COUNT(*) as cnt FROM orders WHERE order_status = 'Cancelled' AND order_date BETWEEN ? AND ?");
+  $st3->bind_param("ss", $monthStart, $endDateTime);
+  $st3->execute();
+  $trendCancelled[] = (int)$st3->get_result()->fetch_assoc()['cnt'];
+
+  // 4) Returned orders in this month
+  $st4 = $conn->prepare("SELECT COUNT(*) as cnt FROM orders WHERE order_status = 'Returned' AND order_date BETWEEN ? AND ?");
+  $st4->bind_param("ss", $monthStart, $endDateTime);
+  $st4->execute();
+  $trendReturned[] = (int)$st4->get_result()->fetch_assoc()['cnt'];
 }
 
 // ==========================
@@ -232,6 +274,27 @@ $topCategory = $topCategoryRow['name'] ?? null;
       background: linear-gradient(135deg, #f59e0b, #d97706);
     }
 
+    .red {
+      background: linear-gradient(135deg, #ef4444, #dc3545);
+    }
+
+    .darkorange {
+      background: linear-gradient(135deg, #fd7e14, #e8590c);
+    }
+
+    .dashboard-link-card {
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+
+    .card-box {
+      border-radius: 12px;
+      padding: 20px;
+      color: white;
+      transition: .3s;
+    }
+
     /* Extra Premium */
     .card {
       border: none;
@@ -242,81 +305,152 @@ $topCategory = $topCategoryRow['name'] ?? null;
     h5 {
       font-weight: 600;
     }
+    @keyframes pulse-glowing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 5px rgba(25, 135, 84, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0); }
+    }
+    .animate-pulse {
+      animation: pulse-glowing 2s infinite;
+    }
   </style>
 </head>
 
 <body>
 
   <!-- Sidebar -->
-  <div class="sidebar" id="sidebar">
+  <div class="sidebar hide" id="sidebar">
     <h4 class="text-center text-white mb-4">Welcome Admin</h4>
 
     <a href="#"><i class="bi bi-speedometer2"></i> Dashboard</a>
     <a href="products.php"><i class="bi bi-box"></i> Products</a>
+    <a href="categories.php"><i class="bi bi-tag"></i> Categories</a>
+    <a href="coupons.php"><i class="bi bi-ticket-perforated"></i> Coupons</a>
     <a href="orders.php"><i class="bi bi-cart"></i> Orders</a>
+    <a href="users.php"><i class="bi bi-people"></i> Customers</a>
+    <a href="pincodes.php"><i class="bi bi-geo-alt"></i> Pincodes</a>
+    <a href="reviews.php"><i class="bi bi-star"></i> Reviews</a>
+    <a href="inquiries.php"><i class="bi bi-chat-right-text"></i> Inquiries</a>
     <a href="admin_profile.php"><i class="bi bi-person-circle"></i> My Profile</a>
     <a href="logout.php"><i class="bi bi-box-arrow-right"></i> Logout</a>
   </div>
 
   <!-- Main -->
-  <div class="main" id="main">
+  <div class="main full" id="main">
 
     <!-- Topbar -->
-    <div class="topbar">
-      <button class="btn btn-light" onclick="toggleSidebar()">
-        <i class="bi bi-list"></i>
-      </button>
-      <h5 class="mb-0">Dashboard</h5>
-
-      <div class="dark-toggle-wrap">
-        <i class="bi bi-sun"></i>
-        <div class="dark-toggle" id="darkToggle" onclick="handleDarkToggle()">
-          <div class="knob"></div>
-        </div>
-        <i class="bi bi-moon-stars"></i>
+    <div class="topbar position-relative">
+      
+      <!-- Left side: Toggle button + Admin Info -->
+      <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-light" onclick="toggleSidebar()">
+          <i class="bi bi-list"></i>
+        </button>
+        <span class="text-muted small">
+          <i class="bi bi-person-badge text-primary me-1"></i>
+          Admin: <strong><?php echo htmlspecialchars(ucfirst($_SESSION['admin'])); ?></strong>
+          <span class="ms-2 px-2 py-1 bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size: 11px; font-weight: 500;">
+            <span class="d-inline-block bg-success rounded-circle me-1 animate-pulse" style="width: 7px; height: 7px; vertical-align: middle;"></span>
+            Active
+          </span>
+        </span>
       </div>
+
+      <!-- Center: Title -->
+      <h5 class="mb-0 position-absolute start-50 translate-middle-x">Dashboard</h5>
+
+      <!-- Right side: Dark Mode + Clock -->
+      <div class="d-flex align-items-center gap-3">
+        <div class="dark-toggle-wrap">
+          <i class="bi bi-sun"></i>
+          <div class="dark-toggle" id="darkToggle" onclick="handleDarkToggle()">
+            <div class="knob"></div>
+          </div>
+          <i class="bi bi-moon-stars"></i>
+        </div>
+        
+        <span class="fw-semibold text-muted border-start ps-3 d-none d-md-inline-block" id="topbarClock" style="font-size: 14px;">
+          <i class="bi bi-clock me-1 text-primary"></i> --:--:-- --
+        </span>
+      </div>
+
     </div>
 
     <div class="container mt-4">
 
       <!-- Cards -->
       <div class="row g-4">
-        <div class="col-md-4">
+        
+        <div class="col-md col-6">
           <div class="card-box blue">
             <h6>Total Products</h6>
             <h2><?php echo $p['total']; ?></h2>
           </div>
         </div>
 
-        <div class="col-md-4">
+        <div class="col-md col-6">
           <div class="card-box green">
             <h6>Total Orders</h6>
             <h2><?php echo $o['total']; ?></h2>
           </div>
         </div>
 
-        <div class="col-md-4">
+        <div class="col-md col-6">
           <div class="card-box orange">
-            <h6>Total Sold</h6>
+            <h6>Items Sold</h6>
             <h2><?php echo $s['total'] ?? 0; ?></h2>
           </div>
         </div>
-      </div>
 
-      <!-- Chart -->
-      <div class="card mt-4">
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-center">
-            <h5>Sales Analytics</h5>
-            <div class="btn-group btn-group-sm" role="group">
-              <button type="button" class="btn btn-outline-primary active" id="btnPieChart" onclick="switchChart('pie')">Pie</button>
-              <button type="button" class="btn btn-outline-primary" id="btnBarChart" onclick="switchChart('bar')">Bar (6mo revenue)</button>
-            </div>
-          </div>
-          <div style="height: 280px;">
-            <canvas id="salesChart"></canvas>
+        <div class="col-md col-6">
+          <div class="card-box red">
+            <h6>Cancelled Orders</h6>
+            <h2><?php echo $c['total']; ?></h2>
           </div>
         </div>
+
+        <div class="col-md col-6">
+          <div class="card-box darkorange">
+            <h6>Returned Orders</h6>
+            <h2><?php echo $r['total']; ?></h2>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Charts Grid Row -->
+      <div class="row mt-4 g-4">
+        
+        <!-- Left: Sales Analytics Pie/Bar Chart -->
+        <div class="col-lg-6">
+          <div class="card h-100">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="card-title mb-0">Sales Analytics</h5>
+                <div class="btn-group btn-group-sm" role="group">
+                  <button type="button" class="btn btn-outline-primary active" id="btnPieChart" onclick="switchChart('pie')">Pie</button>
+                  <button type="button" class="btn btn-outline-primary" id="btnBarChart" onclick="switchChart('bar')">Bar (6mo revenue)</button>
+                </div>
+              </div>
+              <div style="height: 280px;">
+                <canvas id="salesChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Status Trends Multi-Line Chart -->
+        <div class="col-lg-6">
+          <div class="card h-100">
+            <div class="card-body">
+              <h5 class="card-title mb-3">Order Status Trends (Last 6 Months)</h5>
+              <div style="height: 280px;">
+                <canvas id="trendChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
       </div>
 
       <!-- Productivity Section -->
@@ -361,24 +495,107 @@ $topCategory = $topCategoryRow['name'] ?? null;
 
       </div>
 
-      <!-- Insights -->
-      <div class="card mt-4">
-        <div class="card-body">
-          <h5>Quick Insights</h5>
-          <ul class="mb-0">
-            <li>
-              📦 <?php echo $lowStockCount; ?> product<?php echo $lowStockCount == 1 ? '' : 's'; ?> running low on stock
-              <?php if (!empty($lowStockNames)) { ?>
-                — <?php echo htmlspecialchars(implode(', ', $lowStockNames)); ?>
-              <?php } ?>
-            </li>
-            <li>🕒 <?php echo $pendingOrdersCount; ?> order<?php echo $pendingOrdersCount == 1 ? '' : 's'; ?> currently pending — needs action</li>
-            <li>
-              🔥 Top-selling category:
-              <strong><?php echo $topCategory ? htmlspecialchars($topCategory) : 'No sales yet'; ?></strong>
-            </li>
-          </ul>
+      <!-- Insights Grid Row -->
+      <div class="row mt-4 mb-4 g-4">
+        
+        <!-- Left: Quick Insights -->
+        <div class="col-lg-6">
+          <div class="card h-100 shadow-sm border-0">
+            <div class="card-body">
+              <h5 class="card-title fw-bold mb-3"><i class="bi bi-lightning-charge text-warning me-1"></i>Quick Insights</h5>
+              <ul class="list-group list-group-flush mb-0">
+                <li class="list-group-item bg-transparent px-0 py-3">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                      <span class="fs-5">📦</span> 
+                      <strong>Low Stock Items</strong>
+                      <div class="text-muted small">Products running low (&lt; 10)</div>
+                    </div>
+                    <span class="badge bg-danger rounded-pill fs-6"><?php echo $lowStockCount; ?></span>
+                  </div>
+                </li>
+                <li class="list-group-item bg-transparent px-0 py-3">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                      <span class="fs-5">🕒</span> 
+                      <strong>Pending Orders</strong>
+                      <div class="text-muted small">Awaiting confirmations</div>
+                    </div>
+                    <span class="badge bg-warning text-dark rounded-pill fs-6"><?php echo $pendingOrdersCount; ?></span>
+                  </div>
+                </li>
+                <li class="list-group-item bg-transparent px-0 py-3">
+                  <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                      <span class="fs-5">🔥</span> 
+                      <strong>Top-Selling Category</strong>
+                      <div class="text-muted small">Highest category sales volume</div>
+                    </div>
+                    <span class="fw-bold text-primary"><?php echo $topCategory ? htmlspecialchars($topCategory) : 'No sales yet'; ?></span>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
         </div>
+
+        <!-- Right: Low Stock Restock Alerts -->
+        <div class="col-lg-6">
+          <div class="card h-100 shadow-sm border-0">
+            <div class="card-body">
+              <h5 class="card-title fw-bold mb-3"><i class="bi bi-exclamation-triangle text-danger me-1"></i>Low Stock Restock Alerts</h5>
+              
+              <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                <table class="table table-sm table-hover align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th class="text-center">Stock Left</th>
+                      <th class="text-end">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <?php
+                    $restockList = $conn->query("SELECT id, name, stock FROM products WHERE stock < 10 AND status = 1 ORDER BY stock ASC");
+                    if ($restockList && $restockList->num_rows > 0) {
+                      while ($prod = $restockList->fetch_assoc()) {
+                        $stockVal = (int)$prod['stock'];
+                        $badgeClass = $stockVal == 0 ? 'bg-danger' : ($stockVal <= 3 ? 'bg-warning text-dark' : 'bg-secondary');
+                    ?>
+                        <tr>
+                          <td class="fw-semibold"><?php echo htmlspecialchars($prod['name']); ?></td>
+                          <td class="text-center">
+                            <span class="badge <?php echo $badgeClass; ?> px-2 py-1">
+                              <?php echo $stockVal; ?> left
+                            </span>
+                          </td>
+                          <td class="text-end">
+                            <a href="edit_product.php?id=<?php echo $prod['id']; ?>" class="btn btn-sm btn-outline-primary py-1 px-2" style="font-size: 11px; font-weight: 600;">
+                              <i class="bi bi-pencil-square"></i> Restock
+                            </a>
+                          </td>
+                        </tr>
+                    <?php
+                      }
+                    } else {
+                    ?>
+                      <tr>
+                        <td colspan="3" class="text-center py-4 text-muted small">
+                          <i class="bi bi-check-circle-fill text-success fs-4 d-block mb-1"></i>
+                          All products are sufficiently stocked!
+                        </td>
+                      </tr>
+                    <?php
+                    }
+                    ?>
+                  </tbody>
+                </table>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
       </div>
 
     </div>
@@ -397,9 +614,29 @@ $topCategory = $topCategoryRow['name'] ?? null;
       const nowOn = !window.isAdminDarkMode();
       window.setAdminDarkMode(nowOn);
       document.getElementById("darkToggle").classList.toggle("on", nowOn);
+      
+      // Redraw active chart to refresh colors
+      const activeType = document.getElementById('btnPieChart').classList.contains('active') ? 'pie' : 'bar';
+      switchChart(activeType);
     }
 
     document.getElementById("darkToggle").classList.toggle("on", window.isAdminDarkMode());
+
+    function updateClock() {
+      const clockEl = document.getElementById('topbarClock');
+      if (!clockEl) return;
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12;
+      const hourStr = String(hours).padStart(2, '0');
+      clockEl.innerHTML = `<i class="bi bi-clock me-1 text-primary"></i> ${hourStr}:${minutes}:${seconds} ${ampm}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
 
     // Chart — switchable between Pie (overview) and Bar (6-month revenue trend)
     const salesChartCtx = document.getElementById('salesChart');
@@ -408,14 +645,16 @@ $topCategory = $topCategoryRow['name'] ?? null;
     const pieConfig = {
       type: 'pie',
       data: {
-        labels: ['Products', 'Orders', 'Items Sold'],
+        labels: ['Products', 'Orders', 'Items Sold', 'Cancelled Orders', 'Returned Orders'],
         datasets: [{
           data: [
             <?php echo $p['total']; ?>,
             <?php echo $o['total']; ?>,
-            <?php echo $s['total'] ?? 0; ?>
+            <?php echo $s['total'] ?? 0; ?>,
+            <?php echo $c['total']; ?>,
+            <?php echo $r['total']; ?>
           ],
-          backgroundColor: ['#3b82f6', '#10b981', '#f59e0b']
+          backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#fd7e14']
         }]
       },
       options: {
@@ -423,7 +662,15 @@ $topCategory = $topCategoryRow['name'] ?? null;
         maintainAspectRatio: false,
         plugins: {
           legend: {
-            position: 'bottom'
+            position: 'bottom',
+            labels: {
+              color: '#334155',
+              font: {
+                family: 'Poppins',
+                size: 12,
+                weight: '500'
+              }
+            }
           }
         }
       }
@@ -450,7 +697,21 @@ $topCategory = $topCategoryRow['name'] ?? null;
         },
         scales: {
           y: {
-            beginAtZero: true
+            beginAtZero: true,
+            grid: {
+              color: '#e2e8f0'
+            },
+            ticks: {
+              color: '#64748b'
+            }
+          },
+          x: {
+            grid: {
+              display: false
+            },
+            ticks: {
+              color: '#64748b'
+            }
           }
         }
       }
@@ -460,7 +721,18 @@ $topCategory = $topCategoryRow['name'] ?? null;
       if (salesChart) {
         salesChart.destroy();
       }
-      salesChart = new Chart(salesChartCtx, type === 'pie' ? pieConfig : barConfig);
+
+      const isDark = window.isAdminDarkMode();
+
+      if (type === 'pie') {
+        pieConfig.options.plugins.legend.labels.color = isDark ? '#f8fafc' : '#334155';
+        salesChart = new Chart(salesChartCtx, pieConfig);
+      } else {
+        barConfig.options.scales.y.grid.color = isDark ? '#334155' : '#e2e8f0';
+        barConfig.options.scales.y.ticks.color = isDark ? '#94a3b8' : '#64748b';
+        barConfig.options.scales.x.ticks.color = isDark ? '#94a3b8' : '#64748b';
+        salesChart = new Chart(salesChartCtx, barConfig);
+      }
 
       document.getElementById('btnPieChart').classList.toggle('active', type === 'pie');
       document.getElementById('btnBarChart').classList.toggle('active', type === 'bar');
@@ -468,6 +740,66 @@ $topCategory = $topCategoryRow['name'] ?? null;
 
     // Default view: Pie chart
     switchChart('pie');
+
+    // Status Trends Multi-Line Chart
+    const trendChartCtx = document.getElementById('trendChart');
+    const trendChart = new Chart(trendChartCtx, {
+      type: 'line',
+      data: {
+        labels: <?php echo json_encode($trendLabels); ?>,
+        datasets: [
+          {
+            label: 'Ordered',
+            data: <?php echo json_encode($trendOrdered); ?>,
+            borderColor: '#10b981', // green
+            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+            tension: 0.3,
+            fill: true
+          },
+          {
+            label: 'Delivered',
+            data: <?php echo json_encode($trendDelivered); ?>,
+            borderColor: '#3b82f6', // blue
+            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+            tension: 0.3,
+            fill: true
+          },
+          {
+            label: 'Cancelled',
+            data: <?php echo json_encode($trendCancelled); ?>,
+            borderColor: '#ef4444', // red
+            backgroundColor: 'rgba(239, 68, 68, 0.1)',
+            tension: 0.3,
+            fill: true
+          },
+          {
+            label: 'Returned',
+            data: <?php echo json_encode($trendReturned); ?>,
+            borderColor: '#fd7e14', // orange
+            backgroundColor: 'rgba(253, 126, 20, 0.1)',
+            tension: 0.3,
+            fill: true
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'bottom'
+          }
+        },
+        scales: {
+          y: {
+            beginAtZero: true,
+            ticks: {
+              stepSize: 1
+            }
+          }
+        }
+      }
+    });
   </script>
 
 </body>

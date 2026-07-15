@@ -314,37 +314,69 @@ $initials = strtoupper(substr($admin['username'], 0, 2));
         transform: translateY(0);
       }
     }
+    @keyframes pulse-glowing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 5px rgba(25, 135, 84, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0); }
+    }
+    .animate-pulse {
+      animation: pulse-glowing 2s infinite;
+    }
   </style>
 </head>
 
 <body>
 
   <!-- Sidebar -->
-  <div class="sidebar" id="sidebar">
+  <div class="sidebar hide" id="sidebar">
     <h4 class="text-center text-white mb-4">Welcome Admin</h4>
 
     <a href="dashboard.php"><i class="bi bi-speedometer2"></i> Dashboard</a>
     <a href="products.php"><i class="bi bi-box"></i> Products</a>
     <a href="orders.php"><i class="bi bi-cart"></i> Orders</a>
+    <a href="users.php"><i class="bi bi-people"></i> Customers</a>
+    <a href="pincodes.php"><i class="bi bi-geo-alt"></i> Pincodes</a>
+    <a href="reviews.php"><i class="bi bi-star"></i> Reviews</a>
     <a href="admin_profile.php" class="active"><i class="bi bi-person-circle"></i> My Profile</a>
     <a href="logout.php"><i class="bi bi-box-arrow-right"></i> Logout</a>
   </div>
 
   <!-- Main -->
-  <div class="main" id="main">
+  <div class="main full" id="main">
 
-    <div class="topbar">
-      <button class="btn btn-light" onclick="toggleSidebar()">
-        <i class="bi bi-list"></i>
-      </button>
-      <h5 class="mb-0">My Profile</h5>
+    <div class="topbar position-relative">
+      
+      <!-- Left side: Toggle button + Admin Info -->
+      <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-light" onclick="toggleSidebar()">
+          <i class="bi bi-list"></i>
+        </button>
+        <span class="text-muted small">
+          <i class="bi bi-person-badge text-primary me-1"></i>
+          Admin: <strong><?php echo htmlspecialchars(ucfirst($_SESSION['admin'])); ?></strong>
+          <span class="ms-2 px-2 py-1 bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size: 11px; font-weight: 500;">
+            <span class="d-inline-block bg-success rounded-circle me-1 animate-pulse" style="width: 7px; height: 7px; vertical-align: middle;"></span>
+            Active
+          </span>
+        </span>
+      </div>
 
-      <div class="dark-toggle-wrap">
-        <i class="bi bi-sun"></i>
-        <div class="dark-toggle" id="darkToggle" onclick="handleDarkToggle()">
-          <div class="knob"></div>
+      <!-- Center: Title -->
+      <h5 class="mb-0 position-absolute start-50 translate-middle-x">My Profile</h5>
+
+      <!-- Right side: Dark Mode + Clock -->
+      <div class="d-flex align-items-center gap-3">
+        <div class="dark-toggle-wrap">
+          <i class="bi bi-sun"></i>
+          <div class="dark-toggle" id="darkToggle" onclick="handleDarkToggle()">
+            <div class="knob"></div>
+          </div>
+          <i class="bi bi-moon-stars"></i>
         </div>
-        <i class="bi bi-moon-stars"></i>
+        
+        <span class="fw-semibold text-muted border-start ps-3 d-none d-md-inline-block" id="topbarClock" style="font-size: 14px;">
+          <i class="bi bi-clock me-1 text-primary"></i> --:--:-- --
+        </span>
       </div>
     </div>
 
@@ -530,6 +562,22 @@ $initials = strtoupper(substr($admin['username'], 0, 2));
       document.getElementById("darkToggle").classList.toggle("on", nowOn);
     }
     document.getElementById("darkToggle").classList.toggle("on", window.isAdminDarkMode());
+
+    function updateClock() {
+      const clockEl = document.getElementById('topbarClock');
+      if (!clockEl) return;
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12;
+      const hourStr = String(hours).padStart(2, '0');
+      clockEl.innerHTML = `<i class="bi bi-clock me-1 text-primary"></i> ${hourStr}:${minutes}:${seconds} ${ampm}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
   </script>
 
 </body>

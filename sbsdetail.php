@@ -321,6 +321,15 @@ if (!isset($conn)) {
                       🛒
                     </button>
                   </form>
+
+                  <!-- FAVORITE -->
+                  <?php 
+                  $is_fav = in_array($product['id'], $favIds); 
+                  $heart_class = $is_fav ? 'bi-heart-fill' : 'bi-heart';
+                  ?>
+                  <button class="fav-btn fav-btn-inline" data-id="<?php echo $product['id']; ?>" title="<?php echo $is_fav ? 'Remove from Favorites' : 'Add to Favorites'; ?>">
+                    <i class="bi <?php echo $heart_class; ?>"></i>
+                  </button>
                 </div>
               </div>
             <?php

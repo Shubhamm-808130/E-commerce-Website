@@ -65,6 +65,28 @@ $userStmt->bind_param("i", $user_id);
 $userStmt->execute();
 $user = $userStmt->get_result()->fetch_assoc();
 
+$prefill_address = $user['address'] ?? '';
+$prefill_city = '';
+$prefill_state = '';
+$prefill_pincode = '';
+
+$addrStmt = $conn->prepare("SELECT house_no, road_name, city, state, pincode, landmark FROM user_addresses WHERE user_id = ? ORDER BY is_default DESC, id DESC LIMIT 1");
+$addrStmt->bind_param("i", $user_id);
+$addrStmt->execute();
+$addrRow = $addrStmt->get_result()->fetch_assoc();
+
+if ($addrRow) {
+  $addrParts = [];
+  if (!empty($addrRow['house_no'])) $addrParts[] = $addrRow['house_no'];
+  if (!empty($addrRow['road_name'])) $addrParts[] = $addrRow['road_name'];
+  if (!empty($addrRow['landmark'])) $addrParts[] = "Landmark: " . $addrRow['landmark'];
+  
+  $prefill_address = implode(", ", $addrParts);
+  $prefill_city = $addrRow['city'];
+  $prefill_state = $addrRow['state'];
+  $prefill_pincode = $addrRow['pincode'];
+}
+
 // ==========================
 // PREFILL QUANTITY FROM CART
 // (Buy Now adds this product to the cart first, so checkout should
@@ -78,6 +100,32 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
   $cartRow = $cartQtyStmt->get_result()->fetch_assoc();
   if ($cartRow && (int) $cartRow['quantity'] > 0) {
     $initial_qty = (int) $cartRow['quantity'];
+  }
+}
+
+// ==========================
+// COUPON CALCULATIONS FOR DIRECT BUY NOW
+// ==========================
+$discount = 0.0;
+$couponCode = '';
+$cartSubtotal = $unit_price * $initial_qty;
+$finalTotal = $cartSubtotal;
+
+if (isset($_SESSION['coupon'])) {
+  $cp = $_SESSION['coupon'];
+  if ($cartSubtotal >= (float)$cp['min_order_amount']) {
+    $couponCode = $cp['code'];
+    if ($cp['type'] === 'percentage') {
+      $discount = ($cartSubtotal * (float)$cp['discount']) / 100.0;
+    } else {
+      $discount = (float)$cp['discount'];
+    }
+    if ($discount > $cartSubtotal) {
+      $discount = $cartSubtotal;
+    }
+    $finalTotal = $cartSubtotal - $discount;
+  } else {
+    unset($_SESSION['coupon']);
   }
 }
 
@@ -142,6 +190,50 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
         $total_amount = $server_unit_price * $quantity;
 
+        $discount_amt = 0.00;
+        $coupon_code = null;
+
+        // Apply coupon discount if set
+        if (isset($_SESSION['coupon'])) {
+          $cp = $_SESSION['coupon'];
+          if ($total_amount >= (float)$cp['min_order_amount']) {
+            $coupon_code = $cp['code'];
+            if ($cp['type'] === 'percentage') {
+              $discount_amt = ($total_amount * (float)$cp['discount']) / 100.0;
+            } else {
+              $discount_amt = (float)$cp['discount'];
+            }
+            if ($discount_amt > $total_amount) {
+              $discount_amt = $total_amount;
+            }
+            $total_amount -= $discount_amt;
+          } else {
+            unset($_SESSION['coupon']);
+          }
+        }
+
+        // If payment is UPI, intercept and redirect to payment page
+        if ($payment === 'UPI') {
+          $_SESSION['pending_order'] = [
+            'type' => 'single',
+            'product_id' => $product_id,
+            'quantity' => $quantity,
+            'weight_multiplier' => $weight_multiplier,
+            'total_amount' => $total_amount,
+            'coupon_code' => $coupon_code,
+            'discount_amount' => $discount_amt,
+            'full_name' => $full_name,
+            'mobile' => $mobile,
+            'address' => $address,
+            'city' => $city,
+            'state' => $state,
+            'pincode' => $pincode,
+            'payment_method' => 'UPI'
+          ];
+          header("Location: pay_upi.php");
+          exit;
+        }
+
         // ==========================
         // TRANSACTION: stock -> orders -> order_items -> order_addresses
         // ==========================
@@ -159,19 +251,19 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
           // 2) Insert into orders
           $insOrder = $conn->prepare(
-            "INSERT INTO orders (user_id, total_amount, payment_method, payment_status, order_status, address, mobile)
-           VALUES (?, ?, ?, 'Pending', 'Pending', ?, ?)"
+            "INSERT INTO orders (user_id, total_amount, payment_method, payment_status, order_status, address, mobile, coupon_code, discount_amount)
+           VALUES (?, ?, ?, 'Pending', 'Pending', ?, ?, ?, ?)"
           );
           $fullAddress = $address . ", " . $city . ", " . $state . " - " . $pincode;
-          $insOrder->bind_param("idsss", $user_id, $total_amount, $payment, $fullAddress, $mobile);
+          $insOrder->bind_param("idssssd", $user_id, $total_amount, $payment, $fullAddress, $mobile, $coupon_code, $discount_amt);
           $insOrder->execute();
           $order_id = $conn->insert_id;
 
           // 3) Insert into order_items
           $insItem = $conn->prepare(
-            "INSERT INTO order_items (order_id, product_id, price, quantity) VALUES (?, ?, ?, ?)"
+            "INSERT INTO order_items (order_id, product_id, price, quantity, weight_multiplier) VALUES (?, ?, ?, ?, ?)"
           );
-          $insItem->bind_param("iidi", $order_id, $product_id, $server_unit_price, $quantity);
+          $insItem->bind_param("iidid", $order_id, $product_id, $server_unit_price, $quantity, $weight_multiplier);
           $insItem->execute();
 
           // 4) Insert into order_addresses
@@ -181,6 +273,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
           );
           $insAddr->bind_param("issssss", $order_id, $full_name, $mobile, $address, $city, $state, $pincode);
           $insAddr->execute();
+
+          // Clear this specific item from the cart if it exists there
+          $clearCartItem = $conn->prepare("DELETE FROM cart WHERE user_id = ? AND product_id = ?");
+          $clearCartItem->bind_param("ii", $user_id, $product_id);
+          $clearCartItem->execute();
+
+          // Clear applied coupon from session
+          unset($_SESSION['coupon']);
 
           $conn->commit();
 
@@ -423,23 +523,23 @@ $image_path = "Admin/uploads/" . $product['image'];
             <input type="text" name="mobile" required
               value="<?php echo htmlspecialchars($user['mobile'] ?? ''); ?>">
 
-            <label>Address</label>
-            <textarea name="final_address" rows="2" required><?php echo htmlspecialchars($user['address'] ?? ''); ?></textarea>
-
-            <div class="row-2">
-              <div>
-                <label>City</label>
-                <input type="text" name="city" required>
-              </div>
-              <div>
-                <label>State</label>
-                <input type="text" name="state" required>
-              </div>
-            </div>
-
-            <label>Pincode</label>
-            <input type="text" name="pincode" id="pincodeInput" required maxlength="6" pattern="\d{6}" placeholder="6-digit pincode">
-            <div id="pincodeMsg" style="font-size:13px; margin-top:5px;"></div>
+             <label>Address</label>
+             <textarea name="final_address" rows="2" required><?php echo htmlspecialchars($_POST['final_address'] ?? $prefill_address); ?></textarea>
+ 
+             <div class="row-2">
+               <div>
+                 <label>City</label>
+                 <input type="text" name="city" required value="<?php echo htmlspecialchars($_POST['city'] ?? $prefill_city); ?>">
+               </div>
+               <div>
+                 <label>State</label>
+                 <input type="text" name="state" required value="<?php echo htmlspecialchars($_POST['state'] ?? $prefill_state); ?>">
+               </div>
+             </div>
+ 
+             <label>Pincode</label>
+             <input type="text" name="pincode" id="pincodeInput" required maxlength="6" pattern="\d{6}" placeholder="6-digit pincode" value="<?php echo htmlspecialchars($_POST['pincode'] ?? $prefill_pincode); ?>">
+             <div id="pincodeMsg" style="font-size:13px; margin-top:5px;"></div>
 
           </div>
 
@@ -463,12 +563,8 @@ $image_path = "Admin/uploads/" . $product['image'];
             <label for="upi">UPI</label>
           </div>
 
-          <div id="upiSection">
-            <p><strong>Scan & Pay</strong></p>
-            <img id="qrImg" width="180">
-            <p>OR</p>
-            <input type="text" id="upiInputDisplay" placeholder="Enter UPI ID">
-            <input type="hidden" name="upi_id" id="finalUpi">
+          <div id="upiSection" style="display: none; padding: 12px; background: #eff6ff; border-radius: 8px; border: 1px solid #bfdbfe; margin-top: 15px; font-size: 14px; color: #1e3a8a; font-weight: 500;">
+            <i class="bi bi-info-circle-fill me-1"></i> You will be redirected to our secure UPI payment verification page after clicking Place Order.
           </div>
 
           <button type="submit" class="place-btn" id="placeOrderBtn" disabled>Place Order</button>
@@ -491,16 +587,44 @@ $image_path = "Admin/uploads/" . $product['image'];
             <span>₹<?php echo htmlspecialchars($unit_price); ?></span>
           </div>
 
-          <div class="price">
+          <div class="price" style="margin-bottom: 4px;">
             <span>Qty</span>
             <span id="qtyDisplay"><?php echo (int) $initial_qty; ?></span>
+          </div>
+
+          <div class="price subtotal" style="display: flex; justify-content: space-between; font-size: 14px; color: #475569; margin-top: 15px; margin-bottom: 4px;">
+            <span>Subtotal</span>
+            <span>₹<span id="subtotalVal"><?php echo htmlspecialchars($cartSubtotal); ?></span></span>
+          </div>
+
+          <div class="price discount-row" style="display: <?php echo $discount > 0 ? 'flex' : 'none'; ?>; justify-content: space-between; font-size: 14px; color: #16a34a; margin-bottom: 4px;" id="discountRow">
+            <span>Discount</span>
+            <span>-₹<span id="discountVal"><?php echo htmlspecialchars($discount); ?></span></span>
           </div>
 
           <hr>
 
           <div class="price total">
             <span>Total</span>
-            <span id="total">₹<?php echo htmlspecialchars($unit_price * $initial_qty); ?></span>
+            <span id="total">₹<?php echo htmlspecialchars($finalTotal); ?></span>
+          </div>
+
+          <!-- Promo Code Section -->
+          <div class="promo-section mt-3 pt-3 border-top" style="border-top: 1px solid #e2e8f0;">
+            <label class="form-label fw-semibold small mb-1" style="font-size:12px; color:#475569;">Have a coupon code?</label>
+            <div class="input-group input-group-sm">
+              <input type="text" id="couponCodeInput" class="form-control" placeholder="Enter coupon (e.g. DIWALI10)" value="<?php echo htmlspecialchars($couponCode); ?>" <?php echo $couponCode ? 'disabled' : ''; ?> style="font-size: 13px;">
+              <?php if ($couponCode) { ?>
+                <button type="button" class="btn btn-danger btn-sm" onclick="removeCoupon()">Remove</button>
+              <?php } else { ?>
+                <button type="button" class="btn btn-warning btn-sm fw-bold text-dark" onclick="applyCoupon()">Apply</button>
+              <?php } ?>
+            </div>
+            <div id="couponMessage" class="small mt-1" style="font-weight: 500; font-size: 12px;">
+              <?php if ($couponCode) { ?>
+                <span class="text-success" id="couponStatusMsg">✓ Coupon "<?php echo $couponCode; ?>" applied</span>
+              <?php } ?>
+            </div>
           </div>
 
         </div>
@@ -535,10 +659,40 @@ $image_path = "Admin/uploads/" . $product['image'];
       }
     }
 
+    const activeCoupon = <?php echo isset($_SESSION['coupon']) ? json_encode($_SESSION['coupon']) : 'null'; ?>;
+
     function updateQty() {
       document.getElementById("qty").value = qty;
       document.getElementById("qtyDisplay").innerText = qty;
-      document.getElementById("total").innerText = "₹" + (qty * price);
+      
+      const subtotal = qty * price;
+      document.getElementById("subtotalVal").innerText = subtotal;
+
+      let discount = 0.0;
+      if (activeCoupon) {
+        if (subtotal >= activeCoupon.min_order_amount) {
+          if (activeCoupon.type === 'percentage') {
+            discount = (subtotal * activeCoupon.discount) / 100.0;
+          } else {
+            discount = activeCoupon.discount;
+          }
+          if (discount > subtotal) {
+            discount = subtotal;
+          }
+          document.getElementById("discountRow").style.display = "flex";
+          document.getElementById("discountVal").innerText = discount.toFixed(2);
+        } else {
+          document.getElementById("discountRow").style.display = "none";
+        }
+      }
+      
+      const finalTotal = subtotal - discount;
+      document.getElementById("total").innerText = "₹" + finalTotal.toFixed(2);
+      
+      const upiQR = document.getElementById("qrImg");
+      if (upiQR && upi.checked) {
+        upiQR.src = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=merchant@upi&pn=Laddoo&am=" + finalTotal.toFixed(2);
+      }
     }
 
     // Keep the cart in sync with whatever quantity is chosen on this checkout page —
@@ -563,8 +717,6 @@ $image_path = "Admin/uploads/" . $product['image'];
       if (upi.checked) {
         upiSection.style.display = "block";
         document.getElementById("finalPayment").value = "UPI";
-        document.getElementById("qrImg").src =
-          "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=merchant@upi&pn=Laddoo&am=" + (qty * price);
       }
     });
 
@@ -573,11 +725,6 @@ $image_path = "Admin/uploads/" . $product['image'];
         upiSection.style.display = "none";
         document.getElementById("finalPayment").value = "COD";
       }
-    });
-
-    document.getElementById("orderForm").addEventListener("submit", function() {
-      document.getElementById("finalUpi").value =
-        document.getElementById("upiInputDisplay").value;
     });
 
     // ======================
@@ -630,6 +777,57 @@ $image_path = "Admin/uploads/" . $product['image'];
           });
       }, 400);
     });
+
+    if (pincodeInput.value.trim() !== "") {
+      pincodeInput.dispatchEvent(new Event("input"));
+    }
+
+    // ======================
+    // COUPON CODE ACTIONS
+    // ======================
+    function applyCoupon() {
+      const codeInput = document.getElementById("couponCodeInput");
+      const msgEl = document.getElementById("couponMessage");
+      const code = codeInput.value.trim();
+      
+      const subtotal = qty * price;
+      
+      if (code === "") {
+        msgEl.innerHTML = "<span class='text-danger'>⚠️ Please enter a coupon code.</span>";
+        return;
+      }
+      
+      fetch("apply_coupon.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: `code=${encodeURIComponent(code)}&subtotal=${subtotal}`
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === "success") {
+          window.location.reload();
+        } else {
+          msgEl.innerHTML = `<span class='text-danger'>❌ ${data.message}</span>`;
+        }
+      })
+      .catch(err => {
+        msgEl.innerHTML = "<span class='text-danger'>❌ Error applying coupon. Please try again.</span>";
+      });
+    }
+
+    function removeCoupon() {
+      fetch("apply_coupon.php", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: "action=remove"
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === "success") {
+          window.location.reload();
+        }
+      });
+    }
   </script>
 
 </body>

@@ -86,6 +86,14 @@ $result = $conn->query("
     td:last-child {
       white-space: nowrap;
     }
+    @keyframes pulse-glowing {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 5px rgba(25, 135, 84, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0); }
+    }
+    .animate-pulse {
+      animation: pulse-glowing 2s infinite;
+    }
   </style>
 
 </head>
@@ -93,15 +101,27 @@ $result = $conn->query("
 <body>
 
   <!-- Topbar -->
-  <div class="topbar">
+  <div class="topbar position-relative">
+    
+    <!-- Left side: Back Button + Admin Info -->
+    <div class="d-flex align-items-center gap-3">
+      <a href="dashboard.php" class="btn btn-light">
+        <i class="bi bi-arrow-left"></i> Back
+      </a>
+      <span class="text-muted small">
+        <i class="bi bi-person-badge text-primary me-1"></i>
+        Admin: <strong><?php echo htmlspecialchars(ucfirst($_SESSION['admin'])); ?></strong>
+        <span class="ms-2 px-2 py-1 bg-success-subtle text-success border border-success-subtle rounded-pill" style="font-size: 11px; font-weight: 500;">
+          <span class="d-inline-block bg-success rounded-circle me-1 animate-pulse" style="width: 7px; height: 7px; vertical-align: middle;"></span>
+          Active
+        </span>
+      </span>
+    </div>
 
-    <!-- ✅ Back Button -->
-    <a href="dashboard.php" class="btn btn-light">
-      <i class="bi bi-arrow-left"></i> Back
-    </a>
+    <!-- Center: Title -->
+    <h5 class="mb-0 position-absolute start-50 translate-middle-x">Product Management</h5>
 
-    <h5>📦 Product Management</h5>
-
+    <!-- Right side: Dark Mode + Clock -->
     <div class="d-flex align-items-center gap-3">
       <div class="dark-toggle-wrap">
         <i class="bi bi-sun"></i>
@@ -110,10 +130,10 @@ $result = $conn->query("
         </div>
         <i class="bi bi-moon-stars"></i>
       </div>
-
-      <a href="add_product.php" class="btn btn-primary">
-        <i class="bi bi-plus"></i> Add Product
-      </a>
+      
+      <span class="fw-semibold text-muted border-start ps-3 d-none d-md-inline-block" id="topbarClock" style="font-size: 14px;">
+        <i class="bi bi-clock me-1 text-primary"></i> --:--:-- --
+      </span>
     </div>
 
   </div>
@@ -123,9 +143,17 @@ $result = $conn->query("
     <div class="card">
       <div class="card-body">
 
-        <!-- Search -->
-        <div class="mb-3">
-          <input type="text" id="searchInput" class="form-control" placeholder="🔍 Search product...">
+        <!-- Search & Add Product Row -->
+        <div class="d-flex justify-content-between align-items-center mb-3 gap-3">
+          <div class="flex-grow-1" style="max-width: 400px;">
+            <div class="input-group">
+              <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+              <input type="text" id="searchInput" class="form-control" placeholder="Search product...">
+            </div>
+          </div>
+          <a href="add_product.php" class="btn btn-primary px-4">
+            <i class="bi bi-plus-circle me-1"></i> Add Product
+          </a>
         </div>
 
         <!-- Table -->
@@ -227,6 +255,22 @@ $result = $conn->query("
       document.getElementById("darkToggle").classList.toggle("on", nowOn);
     }
     document.getElementById("darkToggle").classList.toggle("on", window.isAdminDarkMode());
+
+    function updateClock() {
+      const clockEl = document.getElementById('topbarClock');
+      if (!clockEl) return;
+      const now = new Date();
+      let hours = now.getHours();
+      const minutes = String(now.getMinutes()).padStart(2, '0');
+      const seconds = String(now.getSeconds()).padStart(2, '0');
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12;
+      const hourStr = String(hours).padStart(2, '0');
+      clockEl.innerHTML = `<i class="bi bi-clock me-1 text-primary"></i> ${hourStr}:${minutes}:${seconds} ${ampm}`;
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
   </script>
 
 </body>

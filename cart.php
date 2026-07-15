@@ -31,19 +31,32 @@ $result = $conn->query($query);
 $cartData = [];
 $cart_product_ids = [];
 
+$weightLabels = ['0.25' => '250g', '0.5' => '500g', '1' => '1kg', '2' => '2kg'];
 while ($row = $result->fetch_assoc()) {
-  $final_price = !empty($row['offer_price']) && $row['offer_price'] > 0
+  $base_price = !empty($row['offer_price']) && $row['offer_price'] > 0
     ? $row['offer_price']
     : $row['price'];
+
+  $multiplier = (float)$row['weight_multiplier'];
+  $final_price = round($base_price * $multiplier, 2);
+  $original_price = round($row['price'] * $multiplier, 2);
+  
+  $weightKey = (string)$multiplier;
+  // normalize multiplier key
+  if ($multiplier == 1.0) $weightKey = '1';
+  if ($multiplier == 2.0) $weightKey = '2';
+  $weightLabel = $weightLabels[$weightKey] ?? ($multiplier * 1000 . "g");
 
   $cartData[] = [
     "product_id" => $row['product_id'],
     "name" => $row['name'],
     "price" => $final_price,
-    "original_price" => $row['price'],
+    "original_price" => $original_price,
     "img" => "Admin/uploads/" . $row['image'],
     "qty" => $row['quantity'],
-    "stock" => $row['stock']
+    "stock" => $row['stock'],
+    "weight_multiplier" => $multiplier,
+    "weight_label" => $weightLabel
   ];
   $cart_product_ids[] = intval($row['product_id']);
 }
@@ -156,22 +169,22 @@ if ($sug_result) {
             <div class="item-card-left">
               <img src="${item.img}" alt="${item.name}">
               <div class="item-card-info">
-                <strong>${item.name}</strong>
+                <strong>${item.name} <span class="text-muted" style="font-size:13px; font-weight:normal;">(${item.weight_label})</span></strong>
                 <div class="price-display-box">
                   <span class="cart-offer-price">₹${item.price}</span>
                   ${item.original_price > item.price ? `<span class="cart-old-price">₹${item.original_price}</span>` : ''}
                 </div>
                 <span class="stock-status">In Stock: ${item.stock}</span>
                 <div class="qty-control-box">
-                  <button onclick="changeQty(${item.product_id}, -1)">-</button>
+                  <button onclick="changeQty(${item.product_id}, ${item.weight_multiplier}, -1)">-</button>
                   <span>${qty}</span>
-                  <button onclick="changeQty(${item.product_id}, 1)">+</button>
+                  <button onclick="changeQty(${item.product_id}, ${item.weight_multiplier}, 1)">+</button>
                 </div>
               </div>
             </div>
             <div class="item-card-actions">
-              <button class="item-buy-btn" onclick="buySingle(${item.product_id})">Buy Now</button>
-              <button class="item-remove-btn" onclick="removeItem(${item.product_id})">Remove</button>
+              <button class="item-buy-btn" onclick="buySingle(${item.product_id}, ${item.weight_multiplier})">Buy Now</button>
+              <button class="item-remove-btn" onclick="removeItem(${item.product_id}, ${item.weight_multiplier})">Remove</button>
             </div>
           </div>
         `;
@@ -201,26 +214,26 @@ if ($sug_result) {
     // ==========================
     // API OPERATIONS
     // ==========================
-    function changeQty(product_id, change) {
+    function changeQty(product_id, weightMultiplier, change) {
       fetch("update-cart.php", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: `product_id=${product_id}&change=${change}`
+        body: `product_id=${product_id}&weight_multiplier=${weightMultiplier}&change=${change}`
       })
       .then(() => location.reload());
     }
 
-    function removeItem(product_id) {
+    function removeItem(product_id, weightMultiplier) {
       fetch("remove-cart-item.php", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: `product_id=${product_id}`
+        body: `product_id=${product_id}&weight_multiplier=${weightMultiplier}`
       })
       .then(() => location.reload());
     }
 
-    function buySingle(product_id) {
-      window.location.href = "order_now.php?id=" + product_id;
+    function buySingle(product_id, weightMultiplier) {
+      window.location.href = `order_now.php?id=${product_id}&weight=${weightMultiplier}`;
     }
 
     function proceedToCheckout() {
