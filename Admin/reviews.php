@@ -17,7 +17,7 @@ $offset = ($page - 1) * $limit;
 if ($search !== '') {
   // Fetch total count of filtered records
   $countStmt = $conn->prepare("
-    SELECT COUNT(*) as total 
+    SELECT COUNT(*) as total
     FROM reviews r
     JOIN users u ON r.user_id = u.id
     JOIN products p ON r.product_id = p.id
@@ -66,19 +66,15 @@ function getPageUrl($pageNum, $search) {
   return '?' . http_build_query($params);
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title>Manage Ratings & Reviews</title>
-
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
   <link href="assets/dark_mode.css" rel="stylesheet">
   <script src="assets/dark_mode.js"></script>
-
   <style>
     body {
       background: #f1f5f9;
@@ -137,18 +133,36 @@ function getPageUrl($pageNum, $search) {
       animation: pulse-glowing 2s infinite;
     }
   </style>
+  <link href="assets/layout.css" rel="stylesheet">
 </head>
-
 <body>
-
+    <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <h4 class="text-center text-white mb-4">Welcome Admin</h4>
+    <a href="dashboard.php"><i class="bi bi-speedometer2"></i> <span>Dashboard</span></a>
+    <a href="products.php"><i class="bi bi-box"></i> <span>Products</span></a>
+    <a href="categories.php"><i class="bi bi-tag"></i> <span>Categories</span></a>
+    <a href="coupons.php"><i class="bi bi-ticket-perforated"></i> <span>Coupons</span></a>
+    <a href="orders.php"><i class="bi bi-cart"></i> <span>Orders</span></a>
+    <a href="users.php"><i class="bi bi-people"></i> <span>Customers</span></a>
+    <a href="pincodes.php"><i class="bi bi-geo-alt"></i> <span>Pincodes</span></a>
+    <a href="reviews.php"><i class="bi bi-star"></i> <span>Reviews</span></a>
+    <a href="inquiries.php"><i class="bi bi-chat-right-text"></i> <span>Inquiries</span></a>
+    <a href="admin_profile.php"><i class="bi bi-person-circle"></i> <span>My Profile</span></a>
+    <a href="logout.php"><i class="bi bi-box-arrow-right"></i> <span>Logout</span></a>
+    <div class="sidebar-footer">
+      <span>Laddoo Store</span>
+    </div>
+  </div>
+  <!-- Main Content Wrapper -->
+  <div class="main" id="main">
   <!-- Topbar -->
   <div class="topbar position-relative">
-    
     <!-- Left side: Back Button + Admin Info -->
     <div class="d-flex align-items-center gap-3">
-      <a href="dashboard.php" class="btn btn-light">
-        <i class="bi bi-arrow-left"></i> Back
-      </a>
+      <button class="btn btn-light" onclick="toggleSidebar()">
+        <i class="bi bi-list"></i>
+      </button>
       <span class="text-muted small">
         <i class="bi bi-person-badge text-primary me-1"></i>
         Admin: <strong><?php echo htmlspecialchars(ucfirst($_SESSION['admin'])); ?></strong>
@@ -158,10 +172,8 @@ function getPageUrl($pageNum, $search) {
         </span>
       </span>
     </div>
-
     <!-- Center: Title -->
     <h5 class="mb-0 position-absolute start-50 translate-middle-x">Ratings & Reviews Moderation</h5>
-
     <!-- Right side: Dark Mode + Clock -->
     <div class="d-flex align-items-center gap-3">
       <div class="dark-toggle-wrap">
@@ -171,21 +183,16 @@ function getPageUrl($pageNum, $search) {
         </div>
         <i class="bi bi-moon-stars"></i>
       </div>
-      
       <span class="fw-semibold text-muted border-start ps-3 d-none d-md-inline-block" id="topbarClock" style="font-size: 14px;">
         <i class="bi bi-clock me-1 text-primary"></i> --:--:-- --
       </span>
     </div>
-
   </div>
-
   <!-- Content Container -->
   <div class="container my-5">
-    
     <div class="card p-4">
       <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3 mb-4">
         <h4 class="mb-0 text-slate-800 fw-bold">Customer Reviews (<?php echo $result->num_rows; ?>)</h4>
-        
         <form action="reviews.php" method="GET" class="d-flex gap-2" style="max-width: 400px; width: 100%;">
           <div class="input-group">
             <span class="input-group-text bg-white border-end-0">
@@ -199,7 +206,6 @@ function getPageUrl($pageNum, $search) {
           <?php } ?>
         </form>
       </div>
-
       <div class="table-responsive" style="border-radius: 10px; overflow: hidden;">
         <table class="table align-middle mb-0">
           <thead>
@@ -264,7 +270,6 @@ function getPageUrl($pageNum, $search) {
           </tbody>
         </table>
       </div>
-
       <!-- Pagination Controls -->
       <?php if ($totalPages > 1) { ?>
         <nav class="mt-3">
@@ -283,11 +288,9 @@ function getPageUrl($pageNum, $search) {
           </ul>
         </nav>
       <?php } ?>
-
     </div>
-
   </div>
-
+  </div>
   <script>
     // Clock
     function updateClock() {
@@ -313,7 +316,11 @@ function getPageUrl($pageNum, $search) {
       document.getElementById("darkToggle").classList.toggle("on", nowOn);
     }
     document.getElementById("darkToggle").classList.toggle("on", window.isAdminDarkMode());
-  </script>
 
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("collapsed");
+      document.getElementById("main").classList.toggle("collapsed");
+    }
+  </script>
 </body>
 </html>

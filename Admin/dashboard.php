@@ -185,55 +185,19 @@ $topCategoryRow = $conn->query("
 ")->fetch_assoc();
 $topCategory = $topCategoryRow['name'] ?? null;
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title>Admin Dashboard</title>
-
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
   <link href="assets/dark_mode.css" rel="stylesheet">
   <script src="assets/dark_mode.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
   <style>
     body {
       background: #f1f5f9;
-    }
-
-    /* Sidebar */
-    .sidebar {
-      width: 250px;
-      height: 100vh;
-      background: #0f172a;
-      position: fixed;
-      transition: .3s;
-      padding-top: 20px;
-    }
-
-    .sidebar.hide {
-      margin-left: -250px;
-    }
-
-    .sidebar a {
-      display: block;
-      color: #cbd5e1;
-      padding: 12px 20px;
-      text-decoration: none;
-    }
-
-    .sidebar a:hover {
-      background: #1e293b;
-      color: white;
-    }
-
-    /* Main */
-    .main {
-      margin-left: 250px;
-      transition: .3s;
     }
 
     .main.full {
@@ -305,42 +269,53 @@ $topCategory = $topCategoryRow['name'] ?? null;
     h5 {
       font-weight: 600;
     }
+
     @keyframes pulse-glowing {
-      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.7); }
-      70% { transform: scale(1); box-shadow: 0 0 0 5px rgba(25, 135, 84, 0); }
-      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0); }
+      0% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.7);
+      }
+
+      70% {
+        transform: scale(1);
+        box-shadow: 0 0 0 5px rgba(25, 135, 84, 0);
+      }
+
+      100% {
+        transform: scale(0.95);
+        box-shadow: 0 0 0 0 rgba(25, 135, 84, 0);
+      }
     }
+
     .animate-pulse {
       animation: pulse-glowing 2s infinite;
     }
   </style>
+  <link href="assets/layout.css" rel="stylesheet">
 </head>
-
 <body>
-
-  <!-- Sidebar -->
-  <div class="sidebar hide" id="sidebar">
+    <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
     <h4 class="text-center text-white mb-4">Welcome Admin</h4>
-
-    <a href="#"><i class="bi bi-speedometer2"></i> Dashboard</a>
-    <a href="products.php"><i class="bi bi-box"></i> Products</a>
-    <a href="categories.php"><i class="bi bi-tag"></i> Categories</a>
-    <a href="coupons.php"><i class="bi bi-ticket-perforated"></i> Coupons</a>
-    <a href="orders.php"><i class="bi bi-cart"></i> Orders</a>
-    <a href="users.php"><i class="bi bi-people"></i> Customers</a>
-    <a href="pincodes.php"><i class="bi bi-geo-alt"></i> Pincodes</a>
-    <a href="reviews.php"><i class="bi bi-star"></i> Reviews</a>
-    <a href="inquiries.php"><i class="bi bi-chat-right-text"></i> Inquiries</a>
-    <a href="admin_profile.php"><i class="bi bi-person-circle"></i> My Profile</a>
-    <a href="logout.php"><i class="bi bi-box-arrow-right"></i> Logout</a>
+    <a href="dashboard.php"><i class="bi bi-speedometer2"></i> <span>Dashboard</span></a>
+    <a href="products.php"><i class="bi bi-box"></i> <span>Products</span></a>
+    <a href="categories.php"><i class="bi bi-tag"></i> <span>Categories</span></a>
+    <a href="coupons.php"><i class="bi bi-ticket-perforated"></i> <span>Coupons</span></a>
+    <a href="orders.php"><i class="bi bi-cart"></i> <span>Orders</span></a>
+    <a href="users.php"><i class="bi bi-people"></i> <span>Customers</span></a>
+    <a href="pincodes.php"><i class="bi bi-geo-alt"></i> <span>Pincodes</span></a>
+    <a href="reviews.php"><i class="bi bi-star"></i> <span>Reviews</span></a>
+    <a href="inquiries.php"><i class="bi bi-chat-right-text"></i> <span>Inquiries</span></a>
+    <a href="admin_profile.php"><i class="bi bi-person-circle"></i> <span>My Profile</span></a>
+    <a href="logout.php"><i class="bi bi-box-arrow-right"></i> <span>Logout</span></a>
+    <div class="sidebar-footer">
+      <span>Laddoo Store</span>
+    </div>
   </div>
-
   <!-- Main -->
-  <div class="main full" id="main">
-
+  <div class="main" id="main">
     <!-- Topbar -->
     <div class="topbar position-relative">
-      
       <!-- Left side: Toggle button + Admin Info -->
       <div class="d-flex align-items-center gap-3">
         <button class="btn btn-light" onclick="toggleSidebar()">
@@ -355,10 +330,8 @@ $topCategory = $topCategoryRow['name'] ?? null;
           </span>
         </span>
       </div>
-
       <!-- Center: Title -->
       <h5 class="mb-0 position-absolute start-50 translate-middle-x">Dashboard</h5>
-
       <!-- Right side: Dark Mode + Clock -->
       <div class="d-flex align-items-center gap-3">
         <div class="dark-toggle-wrap">
@@ -368,59 +341,47 @@ $topCategory = $topCategoryRow['name'] ?? null;
           </div>
           <i class="bi bi-moon-stars"></i>
         </div>
-        
         <span class="fw-semibold text-muted border-start ps-3 d-none d-md-inline-block" id="topbarClock" style="font-size: 14px;">
           <i class="bi bi-clock me-1 text-primary"></i> --:--:-- --
         </span>
       </div>
-
     </div>
-
     <div class="container mt-4">
-
       <!-- Cards -->
       <div class="row g-4">
-        
         <div class="col-md col-6">
           <div class="card-box blue">
             <h6>Total Products</h6>
             <h2><?php echo $p['total']; ?></h2>
           </div>
         </div>
-
         <div class="col-md col-6">
           <div class="card-box green">
             <h6>Total Orders</h6>
             <h2><?php echo $o['total']; ?></h2>
           </div>
         </div>
-
         <div class="col-md col-6">
           <div class="card-box orange">
             <h6>Items Sold</h6>
             <h2><?php echo $s['total'] ?? 0; ?></h2>
           </div>
         </div>
-
         <div class="col-md col-6">
           <div class="card-box red">
             <h6>Cancelled Orders</h6>
             <h2><?php echo $c['total']; ?></h2>
           </div>
         </div>
-
         <div class="col-md col-6">
           <div class="card-box darkorange">
             <h6>Returned Orders</h6>
             <h2><?php echo $r['total']; ?></h2>
           </div>
         </div>
-
       </div>
-
       <!-- Charts Grid Row -->
       <div class="row mt-4 g-4">
-        
         <!-- Left: Sales Analytics Pie/Bar Chart -->
         <div class="col-lg-6">
           <div class="card h-100">
@@ -438,7 +399,6 @@ $topCategory = $topCategoryRow['name'] ?? null;
             </div>
           </div>
         </div>
-
         <!-- Right: Status Trends Multi-Line Chart -->
         <div class="col-lg-6">
           <div class="card h-100">
@@ -450,16 +410,14 @@ $topCategory = $topCategoryRow['name'] ?? null;
             </div>
           </div>
         </div>
-
       </div>
-
       <!-- Productivity Section -->
-      <div class="row mt-4">
-
+      <div class="row mt-4 g-4">
+        <!-- Left: Recent Activity -->
         <div class="col-md-6">
-          <div class="card">
+          <div class="card h-100 shadow-sm border-0">
             <div class="card-body">
-              <h5>Recent Activity</h5>
+              <h5 class="card-title fw-bold mb-3"><i class="bi bi-clock-history text-primary me-1"></i>Recent Activity</h5>
               <?php if (empty($activity)) { ?>
                 <p class="text-muted mb-0">No recent activity yet.</p>
               <?php } else { ?>
@@ -476,30 +434,8 @@ $topCategory = $topCategoryRow['name'] ?? null;
             </div>
           </div>
         </div>
-
+        <!-- Right: Quick Insights -->
         <div class="col-md-6">
-          <div class="card">
-            <div class="card-body">
-              <h5>Performance</h5>
-              <p>
-                📈 Orders Growth (vs last month):
-                <strong class="<?php echo $ordersGrowth >= 0 ? 'text-success' : 'text-danger'; ?>">
-                  <?php echo ($ordersGrowth >= 0 ? '+' : '') . $ordersGrowth; ?>%
-                </strong>
-              </p>
-              <p>🔥 Best Selling Product: <strong><?php echo htmlspecialchars($bestProduct); ?></strong></p>
-              <p>⚡ Average Order Value: <strong>₹<?php echo number_format($avgOrderValue, 2); ?></strong></p>
-            </div>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Insights Grid Row -->
-      <div class="row mt-4 mb-4 g-4">
-        
-        <!-- Left: Quick Insights -->
-        <div class="col-lg-6">
           <div class="card h-100 shadow-sm border-0">
             <div class="card-body">
               <h5 class="card-title fw-bold mb-3"><i class="bi bi-lightning-charge text-warning me-1"></i>Quick Insights</h5>
@@ -507,17 +443,17 @@ $topCategory = $topCategoryRow['name'] ?? null;
                 <li class="list-group-item bg-transparent px-0 py-3">
                   <div class="d-flex justify-content-between align-items-center">
                     <div>
-                      <span class="fs-5">📦</span> 
-                      <strong>Low Stock Items</strong>
-                      <div class="text-muted small">Products running low (&lt; 10)</div>
+                      <span class="fs-5">📈</span>
+                      <strong>Total Units Sold</strong>
+                      <div class="text-muted small">Lifetime sales volume in units</div>
                     </div>
-                    <span class="badge bg-danger rounded-pill fs-6"><?php echo $lowStockCount; ?></span>
+                    <span class="badge bg-success rounded-pill fs-6"><?php echo (int)$s['total']; ?></span>
                   </div>
                 </li>
                 <li class="list-group-item bg-transparent px-0 py-3">
                   <div class="d-flex justify-content-between align-items-center">
                     <div>
-                      <span class="fs-5">🕒</span> 
+                      <span class="fs-5">🕒</span>
                       <strong>Pending Orders</strong>
                       <div class="text-muted small">Awaiting confirmations</div>
                     </div>
@@ -527,7 +463,7 @@ $topCategory = $topCategoryRow['name'] ?? null;
                 <li class="list-group-item bg-transparent px-0 py-3">
                   <div class="d-flex justify-content-between align-items-center">
                     <div>
-                      <span class="fs-5">🔥</span> 
+                      <span class="fs-5">🔥</span>
                       <strong>Top-Selling Category</strong>
                       <div class="text-muted small">Highest category sales volume</div>
                     </div>
@@ -538,14 +474,31 @@ $topCategory = $topCategoryRow['name'] ?? null;
             </div>
           </div>
         </div>
-
-        <!-- Right: Low Stock Restock Alerts -->
-        <div class="col-lg-6">
-          <div class="card h-100 shadow-sm border-0">
+      </div>
+      <!-- Insights Grid Row -->
+      <div class="row mt-4 mb-4 g-4">
+        <!-- Left: Performance + Low Stock Restock Alerts -->
+        <div class="col-lg-6 d-flex flex-column gap-4">
+          <!-- Card 1: Performance -->
+          <div class="card shadow-sm border-0">
+            <div class="card-body">
+              <h5 class="card-title fw-bold mb-3"><i class="bi bi-graph-up text-info me-1"></i>Performance</h5>
+              <p class="mb-3">
+                📈 Orders Growth (vs last month):
+                <strong class="<?php echo $ordersGrowth >= 0 ? 'text-success' : 'text-danger'; ?>">
+                  <?php echo ($ordersGrowth >= 0 ? '+' : '') . $ordersGrowth; ?>%
+                </strong>
+              </p>
+              <p class="mb-3">🔥 Best Selling Product: <strong><?php echo htmlspecialchars($bestProduct); ?></strong></p>
+              <p class="mb-0">⚡ Average Order Value: <strong>₹<?php echo number_format($avgOrderValue, 2); ?></strong></p>
+            </div>
+          </div>
+          
+          <!-- Card 2: Low Stock Restock Alerts -->
+          <div class="card shadow-sm border-0">
             <div class="card-body">
               <h5 class="card-title fw-bold mb-3"><i class="bi bi-exclamation-triangle text-danger me-1"></i>Low Stock Restock Alerts</h5>
-              
-              <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+              <div class="table-responsive" style="max-height: 200px; overflow-y: auto;">
                 <table class="table table-sm table-hover align-middle mb-0">
                   <thead>
                     <tr>
@@ -578,33 +531,74 @@ $topCategory = $topCategoryRow['name'] ?? null;
                     <?php
                       }
                     } else {
-                    ?>
-                      <tr>
-                        <td colspan="3" class="text-center py-4 text-muted small">
-                          <i class="bi bi-check-circle-fill text-success fs-4 d-block mb-1"></i>
-                          All products are sufficiently stocked!
-                        </td>
-                      </tr>
-                    <?php
+                      echo "<tr><td colspan='3' class='text-center text-muted py-3'>All products are sufficiently stocked.</td></tr>";
                     }
                     ?>
                   </tbody>
                 </table>
               </div>
-
             </div>
           </div>
         </div>
 
+        <!-- Right: Sales & Stock -->
+        <div class="col-lg-6">
+          <div class="card h-100 shadow-sm border-0">
+            <div class="card-body">
+              <h5 class="card-title fw-bold mb-3"><i class="bi bi-graph-up-arrow text-success me-1"></i>Sales & Stock</h5>
+              <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                <table class="table table-sm table-hover align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>Product</th>
+                      <th class="text-center">Units Sold</th>
+                      <th class="text-center">Stock Left</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <?php
+                    $salesStockQuery = "
+                      SELECT p.id, p.name, p.stock, COALESCE(SUM(oi.quantity), 0) as total_sold
+                      FROM products p
+                      LEFT JOIN order_items oi ON p.id = oi.product_id
+                      GROUP BY p.id
+                      ORDER BY total_sold DESC, p.name ASC
+                    ";
+                    $salesStockList = $conn->query($salesStockQuery);
+                    if ($salesStockList && $salesStockList->num_rows > 0) {
+                      while ($prod = $salesStockList->fetch_assoc()) {
+                        $stockVal = (int)$prod['stock'];
+                        $soldVal = (int)$prod['total_sold'];
+                        $stockBadge = $stockVal == 0 ? 'bg-danger' : ($stockVal < 10 ? 'bg-warning text-dark' : 'bg-success');
+                    ?>
+                        <tr>
+                          <td class="fw-semibold"><?php echo htmlspecialchars($prod['name']); ?></td>
+                          <td class="text-center fw-bold text-success"><?php echo $soldVal; ?> sold</td>
+                          <td class="text-center">
+                            <span class="badge <?php echo $stockBadge; ?> px-2 py-1">
+                              <?php echo $stockVal; ?> remaining
+                            </span>
+                          </td>
+                        </tr>
+                    <?php
+                      }
+                    } else {
+                      echo "<tr><td colspan='3' class='text-center text-muted py-3'>No products found.</td></tr>";
+                    }
+                    ?>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-
     </div>
   </div>
-
   <script>
     function toggleSidebar() {
-      document.getElementById("sidebar").classList.toggle("hide");
-      document.getElementById("main").classList.toggle("full");
+      document.getElementById("sidebar").classList.toggle("collapsed");
+      document.getElementById("main").classList.toggle("collapsed");
     }
 
     // ======================
@@ -614,7 +608,7 @@ $topCategory = $topCategoryRow['name'] ?? null;
       const nowOn = !window.isAdminDarkMode();
       window.setAdminDarkMode(nowOn);
       document.getElementById("darkToggle").classList.toggle("on", nowOn);
-      
+
       // Redraw active chart to refresh colors
       const activeType = document.getElementById('btnPieChart').classList.contains('active') ? 'pie' : 'bar';
       switchChart(activeType);
@@ -747,8 +741,7 @@ $topCategory = $topCategoryRow['name'] ?? null;
       type: 'line',
       data: {
         labels: <?php echo json_encode($trendLabels); ?>,
-        datasets: [
-          {
+        datasets: [{
             label: 'Ordered',
             data: <?php echo json_encode($trendOrdered); ?>,
             borderColor: '#10b981', // green
@@ -801,7 +794,5 @@ $topCategory = $topCategoryRow['name'] ?? null;
       }
     });
   </script>
-
 </body>
-
 </html>

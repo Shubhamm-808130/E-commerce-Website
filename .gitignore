@@ -1,0 +1,9 @@
+# Exclude sensitive configuration files containing API Keys & Credentials
+config/ai_config.php
+config/email_config.php
+config/db.php
+
+# Exclude user uploads and temporary assets
+uploads/
+.DS_Store
+*.log

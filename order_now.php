@@ -80,7 +80,7 @@ if ($addrRow) {
   if (!empty($addrRow['house_no'])) $addrParts[] = $addrRow['house_no'];
   if (!empty($addrRow['road_name'])) $addrParts[] = $addrRow['road_name'];
   if (!empty($addrRow['landmark'])) $addrParts[] = "Landmark: " . $addrRow['landmark'];
-  
+
   $prefill_address = implode(", ", $addrParts);
   $prefill_city = $addrRow['city'];
   $prefill_state = $addrRow['state'];
@@ -159,13 +159,13 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
   } else {
 
     // Delivery availability check — never trust the client-side check alone
-    $pinStmt = $conn->prepare("SELECT id FROM delivery_pincodes WHERE pincode = ? LIMIT 1");
-    $pinStmt->bind_param("s", $pincode);
-    $pinStmt->execute();
-    $pinAvailable = $pinStmt->get_result()->num_rows > 0;
+    $stateStmt = $conn->prepare("SELECT id FROM allowed_states WHERE LOWER(TRIM(state_name)) = LOWER(TRIM(?)) AND status = 1 LIMIT 1");
+    $stateStmt->bind_param("s", $state);
+    $stateStmt->execute();
+    $stateAvailable = $stateStmt->get_result()->num_rows > 0;
 
-    if (!$pinAvailable) {
-      $errorMsg = "Sorry, we don't deliver to pincode {$pincode} yet.";
+    if (!$stateAvailable) {
+      $errorMsg = "Sorry, we don't deliver to the state ($state) of pincode {$pincode} yet.";
     } else {
 
       // Re-check stock right before placing order (fresh read)
@@ -279,16 +279,26 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
           $clearCartItem->bind_param("ii", $user_id, $product_id);
           $clearCartItem->execute();
 
+          // If a coupon was used, mark it as used in user_coupons
+          if (!empty($coupon_code)) {
+            $useStmt = $conn->prepare("UPDATE user_coupons SET is_used = 1 WHERE user_id = ? AND coupon_code = ? AND is_used = 0");
+            $useStmt->bind_param("is", $user_id, $coupon_code);
+            $useStmt->execute();
+          }
+
           // Clear applied coupon from session
           unset($_SESSION['coupon']);
 
           $conn->commit();
 
+          require_once __DIR__ . '/includes/email_helper.php';
+          sendOrderConfirmationEmail($order_id);
+
           header("Location: order_success.php?order_id=" . $order_id);
           exit;
-        } catch (Exception $e) {
+        } catch (Throwable $e) {
           $conn->rollback();
-          $errorMsg = "Could not place order: " . $e->getMessage();
+          $errorMsg = "Could not place order: " . $e->getMessage() . " in " . $e->getFile() . " on line " . $e->getLine();
         }
       }
     } // closes pincode-availability else block
@@ -297,14 +307,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 
 $image_path = "Admin/uploads/" . $product['image'];
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title>Checkout - Laddoo</title>
-
   <style>
     body {
       margin: 0;
@@ -489,126 +496,90 @@ $image_path = "Admin/uploads/" . $product['image'];
     }
   </style>
 </head>
-
 <body>
-
   <div class="wrapper">
-
     <div class="checkout">
-
       <!-- LEFT -->
       <div class="left">
-
         <h2>Checkout</h2>
-
         <?php if ($errorMsg) { ?>
           <div class="error-box"><?php echo htmlspecialchars($errorMsg); ?></div>
         <?php } ?>
-
         <form method="POST" id="orderForm">
-
           <input type="hidden" name="payment_method" id="finalPayment" value="COD">
           <input type="hidden" name="weight_multiplier" value="<?php echo htmlspecialchars($weight_multiplier); ?>">
-
           <!-- DELIVERY DETAILS -->
           <div class="address-box">
-
             <strong>Delivery Details</strong>
-
             <label>Full Name</label>
             <input type="text" name="full_name" required
               value="<?php echo htmlspecialchars($user['name'] ?? ''); ?>">
-
             <label>Mobile Number</label>
             <input type="text" name="mobile" required
               value="<?php echo htmlspecialchars($user['mobile'] ?? ''); ?>">
-
              <label>Address</label>
              <textarea name="final_address" rows="2" required><?php echo htmlspecialchars($_POST['final_address'] ?? $prefill_address); ?></textarea>
- 
              <div class="row-2">
                <div>
                  <label>City</label>
-                 <input type="text" name="city" required value="<?php echo htmlspecialchars($_POST['city'] ?? $prefill_city); ?>">
+                 <input type="text" name="city" id="cityInput" required value="<?php echo htmlspecialchars($_POST['city'] ?? $prefill_city); ?>">
                </div>
                <div>
                  <label>State</label>
-                 <input type="text" name="state" required value="<?php echo htmlspecialchars($_POST['state'] ?? $prefill_state); ?>">
+                 <input type="text" name="state" id="stateInput" required value="<?php echo htmlspecialchars($_POST['state'] ?? $prefill_state); ?>">
                </div>
              </div>
- 
              <label>Pincode</label>
              <input type="text" name="pincode" id="pincodeInput" required maxlength="6" pattern="\d{6}" placeholder="6-digit pincode" value="<?php echo htmlspecialchars($_POST['pincode'] ?? $prefill_pincode); ?>">
              <div id="pincodeMsg" style="font-size:13px; margin-top:5px;"></div>
-
           </div>
-
           <!-- QUANTITY -->
           <label>Quantity</label>
-
           <div class="qty-box">
             <button type="button" onclick="decreaseQty()">−</button>
             <input type="text" id="qty" name="quantity" value="<?php echo (int) $initial_qty; ?>" readonly>
             <button type="button" onclick="increaseQty()">+</button>
           </div>
-
           <!-- PAYMENT -->
           <h3>Payment Method</h3>
-
           <div class="payment">
             <input type="radio" id="cod" name="payment_option" checked>
             <label for="cod">COD</label>
-
             <input type="radio" id="upi" name="payment_option">
             <label for="upi">UPI</label>
           </div>
-
           <div id="upiSection" style="display: none; padding: 12px; background: #eff6ff; border-radius: 8px; border: 1px solid #bfdbfe; margin-top: 15px; font-size: 14px; color: #1e3a8a; font-weight: 500;">
             <i class="bi bi-info-circle-fill me-1"></i> You will be redirected to our secure UPI payment verification page after clicking Place Order.
           </div>
-
           <button type="submit" class="place-btn" id="placeOrderBtn" disabled>Place Order</button>
-
         </form>
-
       </div>
-
       <!-- RIGHT -->
       <div class="right">
-
         <div class="summary-box">
-
           <img src="<?php echo htmlspecialchars($image_path); ?>" class="product-img">
-
           <h3>Order Summary</h3>
-
           <div class="price">
             <span><?php echo htmlspecialchars($product['name']); ?> (<?php echo htmlspecialchars($weightLabel); ?>)</span>
             <span>₹<?php echo htmlspecialchars($unit_price); ?></span>
           </div>
-
           <div class="price" style="margin-bottom: 4px;">
             <span>Qty</span>
             <span id="qtyDisplay"><?php echo (int) $initial_qty; ?></span>
           </div>
-
           <div class="price subtotal" style="display: flex; justify-content: space-between; font-size: 14px; color: #475569; margin-top: 15px; margin-bottom: 4px;">
             <span>Subtotal</span>
             <span>₹<span id="subtotalVal"><?php echo htmlspecialchars($cartSubtotal); ?></span></span>
           </div>
-
           <div class="price discount-row" style="display: <?php echo $discount > 0 ? 'flex' : 'none'; ?>; justify-content: space-between; font-size: 14px; color: #16a34a; margin-bottom: 4px;" id="discountRow">
             <span>Discount</span>
             <span>-₹<span id="discountVal"><?php echo htmlspecialchars($discount); ?></span></span>
           </div>
-
           <hr>
-
           <div class="price total">
             <span>Total</span>
             <span id="total">₹<?php echo htmlspecialchars($finalTotal); ?></span>
           </div>
-
           <!-- Promo Code Section -->
           <div class="promo-section mt-3 pt-3 border-top" style="border-top: 1px solid #e2e8f0;">
             <label class="form-label fw-semibold small mb-1" style="font-size:12px; color:#475569;">Have a coupon code?</label>
@@ -626,15 +597,10 @@ $image_path = "Admin/uploads/" . $product['image'];
               <?php } ?>
             </div>
           </div>
-
         </div>
-
       </div>
-
     </div>
-
   </div>
-
   <script>
     let qty = <?php echo (int) $initial_qty; ?>;
     let price = <?php echo (float) $unit_price; ?>;
@@ -664,7 +630,7 @@ $image_path = "Admin/uploads/" . $product['image'];
     function updateQty() {
       document.getElementById("qty").value = qty;
       document.getElementById("qtyDisplay").innerText = qty;
-      
+
       const subtotal = qty * price;
       document.getElementById("subtotalVal").innerText = subtotal;
 
@@ -685,10 +651,10 @@ $image_path = "Admin/uploads/" . $product['image'];
           document.getElementById("discountRow").style.display = "none";
         }
       }
-      
+
       const finalTotal = subtotal - discount;
       document.getElementById("total").innerText = "₹" + finalTotal.toFixed(2);
-      
+
       const upiQR = document.getElementById("qrImg");
       if (upiQR && upi.checked) {
         upiQR.src = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=merchant@upi&pn=Laddoo&am=" + finalTotal.toFixed(2);
@@ -757,16 +723,20 @@ $image_path = "Admin/uploads/" . $product['image'];
             headers: {
               "Content-Type": "application/x-www-form-urlencoded"
             },
-            body: "pincode=" + encodeURIComponent(pin)
+            body: "pincode=" + encodeURIComponent(pin) + "&json=1"
           })
-          .then(res => res.text())
-          .then(result => {
-            if (result.trim() === "available") {
-              pincodeMsg.textContent = "✓ Delivery available at this pincode";
+          .then(res => res.json())
+          .then(data => {
+            if (data.status === "available") {
+              pincodeMsg.textContent = data.message || "✓ Delivery available at this pincode";
               pincodeMsg.style.color = "#28a745";
               placeOrderBtn.disabled = false;
+
+              // Autofill city and state
+              if (data.city) document.getElementById("cityInput").value = data.city;
+              if (data.state) document.getElementById("stateInput").value = data.state;
             } else {
-              pincodeMsg.textContent = "✗ Sorry, we don't deliver here yet";
+              pincodeMsg.textContent = data.message || "✗ Sorry, we don't deliver here yet";
               pincodeMsg.style.color = "#b30000";
               placeOrderBtn.disabled = true;
             }
@@ -789,14 +759,14 @@ $image_path = "Admin/uploads/" . $product['image'];
       const codeInput = document.getElementById("couponCodeInput");
       const msgEl = document.getElementById("couponMessage");
       const code = codeInput.value.trim();
-      
+
       const subtotal = qty * price;
-      
+
       if (code === "") {
         msgEl.innerHTML = "<span class='text-danger'>⚠️ Please enter a coupon code.</span>";
         return;
       }
-      
+
       fetch("apply_coupon.php", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -829,7 +799,5 @@ $image_path = "Admin/uploads/" . $product['image'];
       });
     }
   </script>
-
 </body>
-
 </html>

@@ -18,12 +18,10 @@ $order_result = $orderStmt->get_result();
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title>My Order History - Laddoo Shop</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
-
   <style>
     body {
       margin: 0;
@@ -185,26 +183,103 @@ $order_result = $orderStmt->get_result();
       gap: 10px;
     }
 
-    .tracking {
-      display: flex;
-      gap: 10px;
-      margin-top: 15px;
+    /* Stepper and Laddoo Tracking CSS */
+    .tracking-stepper-container {
+      margin: 35px 0 45px;
+      padding: 0 15px;
+      width: 100%;
+      box-sizing: border-box;
     }
 
-    .step {
-      flex: 1;
-      text-align: center;
-      padding: 8px;
-      border-radius: 6px;
+    .stepper-track-bar {
+      position: relative;
+      height: 6px;
       background: #e2e8f0;
-      color: #64748b;
-      font-size: 13px;
-      font-weight: bold;
+      width: 100%;
+      border-radius: 3px;
     }
 
-    .step.active {
-      background: #4caf50;
-      color: #fff;
+    .stepper-progress-line {
+      position: absolute;
+      left: 0;
+      top: 0;
+      height: 100%;
+      background: #2ecc71;
+      border-radius: 3px;
+      transition: width 2.4s linear;
+      z-index: 1;
+    }
+
+    .step-node {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 2;
+    }
+
+    .step-dot {
+      width: 14px;
+      height: 14px;
+      background: #cbd5e1;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      margin-top: -4px;
+      transition: all 0.3s ease;
+    }
+
+    .step-node.active .step-dot {
+      background: #ff9800;
+    }
+
+    .step-label {
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #94a3b8;
+      white-space: nowrap;
+      transition: color 0.3s ease;
+    }
+
+    .step-node.active .step-label {
+      color: #1e293b;
+    }
+
+    /* Laddoo Icon styling with Motichoor texture */
+    .laddoo-icon {
+      width: 26px;
+      height: 26px;
+      background: radial-gradient(circle at 35% 35%, #ffe082, #ffb300, #e65100);
+      border-radius: 50%;
+      position: absolute;
+      top: -10px;
+      transform: translateX(-50%);
+      z-index: 10;
+      box-shadow: inset -2px -2px 6px rgba(0,0,0,0.2), 0 3px 6px rgba(0,0,0,0.15);
+      transition: left 2.4s linear;
+    }
+
+    .laddoo-icon::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      border-radius: 50%;
+      background-image:
+        radial-gradient(#e65100 12%, transparent 13%),
+        radial-gradient(#ffca28 10%, transparent 11%);
+      background-size: 5px 5px;
+      background-position: 0 0, 2.5px 2.5px;
+      opacity: 0.55;
+    }
+
+    .laddoo-icon.glow {
+      box-shadow: inset -2px -2px 6px rgba(0,0,0,0.2), 0 0 12px #ff9800, 0 0 22px rgba(255, 152, 0, 0.8);
     }
 
     .action-row {
@@ -271,24 +346,17 @@ $order_result = $orderStmt->get_result();
     }
   </style>
 </head>
-
 <body>
-
   <div class="container">
-
     <div class="top-bar">
       <h2 class="page-title"><i class="bi bi-journal-text me-2 text-warning"></i>My Order History</h2>
-      <a href="dashboard.php" class="back-btn">
+      <a href="dashboard.php" class="back-btn" onclick="if(document.referrer && document.referrer.includes('dashboard.php')) { event.preventDefault(); window.history.back(); }">
         <i class="bi bi-arrow-left"></i> Back to Profile
       </a>
     </div>
-
     <div class="orders-list">
-
       <?php if ($order_result && mysqli_num_rows($order_result) > 0) { ?>
-
         <?php while ($order = mysqli_fetch_assoc($order_result)) { ?>
-
           <?php
           $status = strtolower(trim($order['order_status'] ?? 'pending'));
 
@@ -306,23 +374,20 @@ $order_result = $orderStmt->get_result();
           // User can cancel order while status is Pending, Confirmed, or Shipped (i.e. not Delivered, Cancelled, or Returned)
           $canCancel = ($status === 'pending' || $status === 'confirmed' || $status === 'shipped');
           ?>
-
           <div class="order-card">
-
             <div class="order-header">
               <h3 class="order-id">Order #<?php echo (int) $order['order_id']; ?></h3>
               <span class="badge <?php echo htmlspecialchars($status); ?>">
                 <?php echo ucfirst($status); ?>
               </span>
             </div>
-
             <!-- Items list wrapper -->
             <div class="order-items-list">
               <?php
               $weightLabels = ['0.25' => '250g', '0.5' => '500g', '1' => '1kg', '2' => '2kg'];
-              while ($item = $orderItems->fetch_assoc()) { 
+              while ($item = $orderItems->fetch_assoc()) {
                 $img_path = "Admin/uploads/" . $item['image'];
-                
+
                 $multiplier = (float)($item['weight_multiplier'] ?? 1.00);
                 $weightKey = (string)$multiplier;
                 if ($multiplier == 1.0) $weightKey = '1';
@@ -341,19 +406,52 @@ $order_result = $orderStmt->get_result();
                 </div>
               <?php } ?>
             </div>
-
             <div class="order-meta">
               <span><strong>Total Amount:</strong> ₹<?php echo number_format($order['total_amount'], 2); ?></span>
               <span><strong>Order Date:</strong> <?php echo date("d M Y h:i A", strtotime($order['order_date'])); ?></span>
             </div>
-
             <!-- Tracking stages -->
-            <div class="tracking">
-              <div class="step <?php if ($status != 'cancelled') echo 'active'; ?>">Ordered</div>
-              <div class="step <?php if (in_array($status, ['shipped', 'delivered', 'returned'], true)) echo 'active'; ?>">Shipped</div>
-              <div class="step <?php if (in_array($status, ['delivered', 'returned'], true)) echo 'active'; ?>">Delivered</div>
-            </div>
+            <?php
+            $status_clean = $status;
+            $start_width = 0;
+            $progress_width = 0;
+            $laddoo_glow = true;
 
+            if (in_array($status_clean, ['ordered', 'pending', 'confirmed'])) {
+              $start_width = 0;
+              $progress_width = 0;
+            } elseif ($status_clean === 'shipped') {
+              $start_width = 0;
+              $progress_width = 50;
+            } elseif ($status_clean === 'delivered') {
+              $start_width = 50;
+              $progress_width = 100;
+              $laddoo_glow = true;
+            } else {
+              // cancelled or returned
+              $start_width = 0;
+              $progress_width = 0;
+              $laddoo_glow = false;
+            }
+            ?>
+            <div class="tracking-stepper-container">
+              <div class="stepper-track-bar">
+                <div class="stepper-progress-line" data-target-width="<?php echo $progress_width; ?>%" style="width: <?php echo $start_width; ?>%;"></div>
+                <div class="laddoo-icon <?php echo $laddoo_glow ? 'glow' : ''; ?>" data-target-left="<?php echo $progress_width; ?>%" style="left: <?php echo $start_width; ?>%;"></div>
+                <div class="step-node active" style="left: 0%;">
+                  <div class="step-dot"></div>
+                  <div class="step-label">Ordered</div>
+                </div>
+                <div class="step-node <?php if ($progress_width >= 50) echo 'active'; ?>" style="left: 50%;">
+                  <div class="step-dot"></div>
+                  <div class="step-label">Shipped</div>
+                </div>
+                <div class="step-node <?php if ($progress_width >= 100) echo 'active'; ?>" style="left: 100%;">
+                  <div class="step-dot"></div>
+                  <div class="step-label">Delivered</div>
+                </div>
+              </div>
+            </div>
             <div class="action-row">
               <!-- Cancel button -->
               <?php if ($canCancel) { ?>
@@ -361,17 +459,15 @@ $order_result = $orderStmt->get_result();
                   <i class="bi bi-x-circle me-1"></i> Cancel Order
                 </button>
               <?php } ?>
-
               <!-- Download Invoice button (only available if delivered and paid) -->
-              <?php 
+              <?php
               $isPaid = (strtolower(trim($order['payment_status'] ?? '')) === 'paid');
-              if ($status === 'delivered' && $isPaid) { 
+              if ($status === 'delivered' && $isPaid) {
               ?>
-                <a href="invoice.php?order_id=<?php echo (int) $order['order_id']; ?>" class="invoice-btn" target="_blank">
+                <a href="invoice.php?order_id=<?php echo (int) $order['order_id']; ?>" class="invoice-btn delivered-action" target="_blank" style="display: none; opacity: 0;">
                   <i class="bi bi-file-earmark-pdf-fill"></i> Download Invoice
                 </a>
               <?php } ?>
-
               <!-- Return Order button (only available if delivered and within 7 days) -->
               <?php
               $orderTime = strtotime($order['order_date']);
@@ -379,16 +475,13 @@ $order_result = $orderStmt->get_result();
               $canReturn = ($status === 'delivered' && $daysSinceOrder <= 7);
               if ($canReturn) {
               ?>
-                <button type="button" class="return-btn" onclick="returnOrder(<?php echo (int) $order['order_id']; ?>, this)">
+                <button type="button" class="return-btn delivered-action" onclick="returnOrder(<?php echo (int) $order['order_id']; ?>, this)" style="display: none; opacity: 0;">
                   <i class="bi bi-arrow-counterclockwise text-white me-1"></i> Return Order
                 </button>
               <?php } ?>
             </div>
-
           </div>
-
         <?php } ?>
-
       <?php } else { ?>
         <div style="text-align: center; padding: 40px; color: #64748b;">
           <i class="bi bi-cart-x" style="font-size: 64px;"></i>
@@ -396,11 +489,8 @@ $order_result = $orderStmt->get_result();
           <p class="small text-muted">You haven't placed any orders yet.</p>
         </div>
       <?php } ?>
-
     </div>
-
   </div>
-
   <script>
     // CANCEL ORDER
     function cancelOrder(orderId, btn) {
@@ -467,7 +557,56 @@ $order_result = $orderStmt->get_result();
           btn.innerHTML = "<i class='bi bi-arrow-counterclockwise text-white me-1'></i> Return Order";
         });
     }
-  </script>
 
+    // Helper function to reveal action buttons and turn off glow after 2 seconds
+    function revealDeliveredActions(ico) {
+      var orderCard = ico.closest('.order-card');
+      if (orderCard) {
+        orderCard.querySelectorAll('.delivered-action').forEach(function(btn) {
+          if (btn.style.display !== 'inline-flex') {
+            btn.style.display = 'inline-flex';
+            setTimeout(function() {
+              btn.style.transition = 'opacity 0.8s ease';
+              btn.style.opacity = '1';
+            }, 50);
+          }
+        });
+      }
+      setTimeout(function() {
+        ico.classList.remove('glow');
+      }, 2000);
+    }
+
+    // Trigger Laddoo movement and Progress line growth animation
+    setTimeout(function() {
+      document.querySelectorAll('.stepper-progress-line').forEach(function(line) {
+        var targetWidth = line.getAttribute('data-target-width');
+        line.style.width = targetWidth;
+      });
+      document.querySelectorAll('.laddoo-icon').forEach(function(icon) {
+        var targetLeft = icon.getAttribute('data-target-left');
+        icon.style.left = targetLeft;
+
+        var animated = false;
+
+        // Listen for transition end to fade in actions and delay glow turn off
+        icon.addEventListener('transitionend', function(event) {
+          if (targetLeft === '100%' && event.propertyName === 'left') {
+            animated = true;
+            revealDeliveredActions(icon);
+          }
+        });
+
+        // Safety fallback: if transition doesn't fire or is skipped by browser, reveal anyway after 3s
+        if (targetLeft === '100%') {
+          setTimeout(function() {
+            if (!animated) {
+              revealDeliveredActions(icon);
+            }
+          }, 3000);
+        }
+      });
+    }, 100); // 100ms delay to ensure browser schedules transition
+  </script>
 </body>
 </html>

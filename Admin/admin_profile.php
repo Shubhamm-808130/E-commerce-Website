@@ -96,24 +96,19 @@ if (isset($_POST['change_password'])) {
 // Initials for the avatar (e.g. "shubham" -> "SH")
 $initials = strtoupper(substr($admin['username'], 0, 2));
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title>My Profile - Admin</title>
-
   <!-- Apply saved dark-mode preference before first paint -->
   <script>
     document.documentElement.classList.toggle('dark-mode', localStorage.getItem('admin_dark_mode') === 'true');
   </script>
-
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
   <link href="assets/dark_mode.css" rel="stylesheet">
   <script src="assets/dark_mode.js"></script>
-
   <style>
     body {
       background: #f1f5f9;
@@ -323,29 +318,30 @@ $initials = strtoupper(substr($admin['username'], 0, 2));
       animation: pulse-glowing 2s infinite;
     }
   </style>
+  <link href="assets/layout.css" rel="stylesheet">
 </head>
-
 <body>
-
-  <!-- Sidebar -->
-  <div class="sidebar hide" id="sidebar">
+    <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
     <h4 class="text-center text-white mb-4">Welcome Admin</h4>
-
-    <a href="dashboard.php"><i class="bi bi-speedometer2"></i> Dashboard</a>
-    <a href="products.php"><i class="bi bi-box"></i> Products</a>
-    <a href="orders.php"><i class="bi bi-cart"></i> Orders</a>
-    <a href="users.php"><i class="bi bi-people"></i> Customers</a>
-    <a href="pincodes.php"><i class="bi bi-geo-alt"></i> Pincodes</a>
-    <a href="reviews.php"><i class="bi bi-star"></i> Reviews</a>
-    <a href="admin_profile.php" class="active"><i class="bi bi-person-circle"></i> My Profile</a>
-    <a href="logout.php"><i class="bi bi-box-arrow-right"></i> Logout</a>
+    <a href="dashboard.php"><i class="bi bi-speedometer2"></i> <span>Dashboard</span></a>
+    <a href="products.php"><i class="bi bi-box"></i> <span>Products</span></a>
+    <a href="categories.php"><i class="bi bi-tag"></i> <span>Categories</span></a>
+    <a href="coupons.php"><i class="bi bi-ticket-perforated"></i> <span>Coupons</span></a>
+    <a href="orders.php"><i class="bi bi-cart"></i> <span>Orders</span></a>
+    <a href="users.php"><i class="bi bi-people"></i> <span>Customers</span></a>
+    <a href="pincodes.php"><i class="bi bi-geo-alt"></i> <span>Pincodes</span></a>
+    <a href="reviews.php"><i class="bi bi-star"></i> <span>Reviews</span></a>
+    <a href="inquiries.php"><i class="bi bi-chat-right-text"></i> <span>Inquiries</span></a>
+    <a href="admin_profile.php"><i class="bi bi-person-circle"></i> <span>My Profile</span></a>
+    <a href="logout.php"><i class="bi bi-box-arrow-right"></i> <span>Logout</span></a>
+    <div class="sidebar-footer">
+      <span>Laddoo Store</span>
+    </div>
   </div>
-
   <!-- Main -->
-  <div class="main full" id="main">
-
+  <div class="main" id="main">
     <div class="topbar position-relative">
-      
       <!-- Left side: Toggle button + Admin Info -->
       <div class="d-flex align-items-center gap-3">
         <button class="btn btn-light" onclick="toggleSidebar()">
@@ -360,10 +356,8 @@ $initials = strtoupper(substr($admin['username'], 0, 2));
           </span>
         </span>
       </div>
-
       <!-- Center: Title -->
       <h5 class="mb-0 position-absolute start-50 translate-middle-x">My Profile</h5>
-
       <!-- Right side: Dark Mode + Clock -->
       <div class="d-flex align-items-center gap-3">
         <div class="dark-toggle-wrap">
@@ -373,15 +367,12 @@ $initials = strtoupper(substr($admin['username'], 0, 2));
           </div>
           <i class="bi bi-moon-stars"></i>
         </div>
-        
         <span class="fw-semibold text-muted border-start ps-3 d-none d-md-inline-block" id="topbarClock" style="font-size: 14px;">
           <i class="bi bi-clock me-1 text-primary"></i> --:--:-- --
         </span>
       </div>
     </div>
-
     <div class="container py-4" style="max-width: 700px;">
-
       <!-- Banner -->
       <div class="profile-banner d-flex align-items-center gap-3">
         <div class="avatar-circle"><?php echo htmlspecialchars($initials); ?></div>
@@ -391,12 +382,9 @@ $initials = strtoupper(substr($admin['username'], 0, 2));
           <span class="badge bg-light text-dark mt-1"><i class="bi bi-shield-check"></i> Administrator</span>
         </div>
       </div>
-
       <div style="height: 55px;"></div>
-
       <!-- ACCOUNT DETAILS -->
       <div class="card profile-card p-4 mb-4">
-
         <div class="d-flex align-items-center gap-3 mb-3">
           <div class="section-icon icon-blue"><i class="bi bi-person-lines-fill"></i></div>
           <div>
@@ -404,13 +392,10 @@ $initials = strtoupper(substr($admin['username'], 0, 2));
             <small class="text-muted">Update your username and email</small>
           </div>
         </div>
-
         <?php if ($msg) { ?>
           <div class="alert alert-<?php echo $msgType; ?> fade-alert py-2"><?php echo htmlspecialchars($msg); ?></div>
         <?php } ?>
-
         <form method="post">
-
           <div class="mb-3">
             <label class="form-label fw-semibold">Username</label>
             <div class="input-group">
@@ -419,7 +404,6 @@ $initials = strtoupper(substr($admin['username'], 0, 2));
                 value="<?php echo htmlspecialchars($admin['username']); ?>" required>
             </div>
           </div>
-
           <div class="mb-4">
             <label class="form-label fw-semibold">Email</label>
             <div class="input-group">
@@ -428,17 +412,13 @@ $initials = strtoupper(substr($admin['username'], 0, 2));
                 value="<?php echo htmlspecialchars($admin['email'] ?? ''); ?>" placeholder="you@example.com">
             </div>
           </div>
-
           <button type="submit" name="update_profile" class="btn btn-gradient-blue w-100 py-2 fw-semibold">
             <i class="bi bi-check2-circle"></i> Save Changes
           </button>
-
         </form>
       </div>
-
       <!-- CHANGE PASSWORD -->
       <div class="card profile-card p-4 mb-4">
-
         <div class="d-flex align-items-center gap-3 mb-3">
           <div class="section-icon icon-orange"><i class="bi bi-key-fill"></i></div>
           <div>
@@ -446,13 +426,10 @@ $initials = strtoupper(substr($admin['username'], 0, 2));
             <small class="text-muted">Change your account password</small>
           </div>
         </div>
-
         <?php if ($pwdMsg) { ?>
           <div class="alert alert-<?php echo $pwdMsgType; ?> fade-alert py-2"><?php echo htmlspecialchars($pwdMsg); ?></div>
         <?php } ?>
-
         <form method="post" id="pwdForm">
-
           <div class="mb-3">
             <label class="form-label fw-semibold">Old Password</label>
             <div class="input-group">
@@ -463,7 +440,6 @@ $initials = strtoupper(substr($admin['username'], 0, 2));
               </span>
             </div>
           </div>
-
           <div class="mb-1">
             <label class="form-label fw-semibold">New Password</label>
             <div class="input-group">
@@ -479,23 +455,18 @@ $initials = strtoupper(substr($admin['username'], 0, 2));
             </div>
             <small class="text-muted" id="strengthLabel">At least 6 characters</small>
           </div>
-
           <div style="height: 12px;"></div>
-
           <button type="submit" name="change_password" class="btn btn-gradient-orange w-100 py-2 fw-semibold">
             <i class="bi bi-shield-lock"></i> Change Password
           </button>
-
         </form>
       </div>
-
     </div>
   </div>
-
   <script>
     function toggleSidebar() {
-      document.getElementById("sidebar").classList.toggle("hide");
-      document.getElementById("main").classList.toggle("full");
+      document.getElementById("sidebar").classList.toggle("collapsed");
+      document.getElementById("main").classList.toggle("collapsed");
     }
 
     function toggleVisibility(id, iconWrap) {
@@ -579,7 +550,5 @@ $initials = strtoupper(substr($admin['username'], 0, 2));
     setInterval(updateClock, 1000);
     updateClock();
   </script>
-
 </body>
-
 </html>

@@ -40,39 +40,29 @@ if (isset($_POST['change'])) {
   }
 }
 ?>
-
 <!DOCTYPE html>
 <html>
-
 <head>
   <title>Change Password</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="assets/dark_mode.css" rel="stylesheet">
 </head>
-
 <body class="bg-dark text-white">
-
   <div class="container mt-5">
     <div class="col-md-4 mx-auto">
       <div class="card p-4">
-
         <h4 class="text-center">Change Password</h4>
-
         <?php if ($msg) { ?>
           <div class="alert alert-info"><?php echo $msg; ?></div>
         <?php } ?>
-
         <form method="post">
           <input type="password" name="old_password" class="form-control mb-2" placeholder="Old Password" required>
           <input type="password" name="new_password" class="form-control mb-2" placeholder="New Password" required>
           <button name="change" class="btn btn-primary w-100">Change Password</button>
         </form>
-
       </div>
     </div>
   </div>
-
   <script src="assets/dark_mode.js"></script>
 </body>
-
 </html>

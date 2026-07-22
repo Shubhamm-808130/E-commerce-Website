@@ -1,0 +1,45 @@
+.star-rating-inputs {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.star-rating-inputs input {
+  display: none;
+}
+.star-rating-inputs label {
+  font-size: 28px;
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.star-rating-inputs input:checked ~ label,
+.star-rating-inputs label:hover,
+.star-rating-inputs label:hover ~ label {
+  color: #ffc107;
+}
+.review-item {
+  margin-bottom: 20px;
+  background: #fff;
+  padding: 15px;
+  border-radius: 10px;
+  border: 1px solid #edf2f7;
+}
+.review-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: bold;
+  font-size: 16px;
+}
+.add-review-card {
+  margin-top: 30px;
+  padding: 20px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}

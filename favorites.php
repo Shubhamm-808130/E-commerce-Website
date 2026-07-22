@@ -14,18 +14,14 @@ $user_id = $_SESSION['user_id'];
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title>My Favorites - Laddoo</title>
   <link rel="stylesheet" href="assets/css/footer.css">
   <link rel="stylesheet" href="assets/css/favorite_style.css">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
-
 </head>
-
 <body>
-
   <!-- HERO BANNER -->
   <div class="hero">
     <div>
@@ -33,7 +29,6 @@ $user_id = $_SESSION['user_id'];
       <p>Your Personal Collection of Sweet Delights</p>
     </div>
   </div>
-
   <?php
   // Query all favorited products of the user
   $query = "SELECT p.* FROM products p INNER JOIN favorites f ON p.id = f.product_id WHERE f.user_id = $user_id AND p.status = 1 ORDER BY f.created_at DESC";
@@ -61,29 +56,50 @@ $user_id = $_SESSION['user_id'];
         <div class="card-box">
           <img src="<?php echo $image; ?>" alt="<?php echo $displayName; ?>">
           <div class="card-content">
-            <h5><?php echo $displayName; ?></h5>
+            <!-- Fetch Average Rating -->
+            <?php
+            $rating_res = mysqli_query($conn, "SELECT COALESCE(AVG(rating), 0) as avg_rating FROM reviews WHERE product_id = '" . $product['id'] . "'");
+            $avg_rating = 0;
+            if ($rating_res && $row = mysqli_fetch_assoc($rating_res)) {
+                $avg_rating = round($row['avg_rating'], 1);
+            }
+
+            $category_label = '';
+            if (isset($product['category_id'])) {
+                if ($product['category_id'] == 1) {
+                    $category_label = 'Sweet';
+                } elseif ($product['category_id'] == 2) {
+                    $category_label = 'Dry Fruits';
+                }
+            }
+            ?>
+            <?php if (!empty($category_label)): ?>
+                <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; text-align: left; margin: 4px 0 2px 0;">
+                    <?php echo $category_label; ?>
+                </div>
+            <?php endif; ?>
+            <h5 style="text-align: left; margin: 0 0 6px 0; font-weight: bold;"><?php echo $displayName; ?></h5>
             <p class="description"><?php echo htmlspecialchars($product['description']); ?></p>
-
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; width: 100%;">
+                <div class="price" style="font-size: 16px; font-weight: bold; color: #388e3c; margin: 0; display: inline-flex; align-items: center; gap: 6px;">
+                    ₹<?php echo $price; ?> / kg
+                    <?php if (!empty($product['offer_price']) && $product['offer_price'] > 0 && $product['offer_price'] < $product['price']): ?>
+                        <span style="text-decoration: line-through; color: #94a3b8; font-size: 0.85em;">₹<?php echo $product['price']; ?></span>
+                    <?php endif; ?>
+                </div>
+                <div style="font-size: 14px; color: #eab308; font-weight: bold; display: inline-flex; align-items: center; gap: 4px;">
+                    ⭐ <?php echo ($avg_rating > 0) ? $avg_rating : '0.0'; ?>
+                </div>
+            </div>
             <div class="bottom-row">
-              <div class="price">₹<?php echo $price; ?></div>
-
               <div class="btn-group">
                 <?php if ($outOfStock): ?>
                   <span class="stock">Out of Stock</span>
                 <?php endif; ?>
-
-                <!-- BUY NOW -->
-                <a href="product.php?id=<?php echo $product['id']; ?>" style="text-decoration:none;">
-                  <button class="buy-btn" <?php if ($outOfStock) echo 'disabled'; ?>>
-                    Buy
-                  </button>
-                </a>
-
                 <!-- ADD TO CART -->
                 <button class="cart-btn" data-id="<?php echo $product['id']; ?>" <?php if ($outOfStock) echo 'disabled'; ?>>
-                  🛒
+                  🛒 Add to Cart
                 </button>
-
                 <!-- FAVORITE -->
                 <button class="fav-btn fav-btn-inline" data-id="<?php echo $product['id']; ?>" title="Remove from Favorites">
                   <i class="bi bi-heart-fill"></i>
@@ -105,30 +121,8 @@ $user_id = $_SESSION['user_id'];
       </a>
     </div>
   <?php endif; ?>
-
-  <!-- ADD TO CART FETCH SCRIPT -->
-  <script>
-    document.querySelectorAll(".cart-btn").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        let productId = btn.dataset.id;
-        fetch("add-to-cart.php", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/x-www-form-urlencoded"
-            },
-            body: "product_id=" + productId
-          })
-          .then(() => {
-            window.location.href = "cart.php";
-          });
-      });
-    });
-  </script>
-
+  <!-- External JS Asset -->
+  <script src="assets/js/favorites.js"></script>
   <?php include("includes/footer.php"); ?>
-
 </body>
-
 </html>

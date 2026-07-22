@@ -4,15 +4,12 @@ include("config/db.php");
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Privacy Policy - Laddoo</title>
-  
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/footer.css?v=<?php echo time(); ?>">
-  
   <style>
     body {
       font-family: 'Poppins', sans-serif;
@@ -66,46 +63,34 @@ include("config/db.php");
     }
   </style>
 </head>
-
 <body>
-
   <?php include("includes/header.php"); ?>
-
   <div class="container policy-container">
     <div class="policy-card">
       <h2 class="policy-title">Privacy Policy</h2>
       <div class="policy-meta">Last Updated: July 2026 | Laddoo Homemaid</div>
-
       <div class="policy-section">
         <h4>1. Information We Collect</h4>
         <p>We collect information you provide directly to us when you create an account, update your profile, place an order, or communicate with us. This information includes your name, email address, phone number, delivery addresses, and payment details.</p>
       </div>
-
       <div class="policy-section">
         <h4>2. How We Use Your Information</h4>
         <p>We use the collected information to process and deliver your orders, manage your account, process payments, prevent fraudulent transactions, improve our products and services, and communicate with you about promotions, updates, and customer support inquiries.</p>
       </div>
-
       <div class="policy-section">
         <h4>3. Security and Storage</h4>
         <p>We take the security of your personal data seriously. All account information and delivery addresses are stored securely on our database. Online payment credentials and transactional tokens are processed via secure simulation protocols. We do not sell or rent your personal data to third parties.</p>
       </div>
-
       <div class="policy-section">
         <h4>4. Cookies and Tracking</h4>
         <p>Our website uses session cookies to keep you logged in, save items in your shopping cart, and track active coupon states. You can disable cookies in your browser settings, but please note that some features of the shop (such as checkout and cart persistence) may not function properly without cookies enabled.</p>
       </div>
-
       <div class="policy-section">
         <h4>5. Contact Us</h4>
         <p>If you have any questions or concerns regarding our privacy policies, data usage, or want to request the deletion of your account records, please contact our team at office@laddoohomemaid.com or reach us at +91 80813 05371.</p>
       </div>
-
     </div>
   </div>
-
   <?php include("includes/footer.php"); ?>
-
 </body>
-
 </html>

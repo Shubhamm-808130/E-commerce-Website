@@ -13,15 +13,15 @@ $user_id = $_SESSION['user_id'];
 // FETCH CART PRODUCTS
 // ==========================
 $query = "
-SELECT 
-cart.*, 
-products.name, 
+SELECT
+cart.*,
+products.name,
 products.price,
 products.offer_price,
 products.image,
 products.stock
 FROM cart
-JOIN products 
+JOIN products
 ON cart.product_id = products.id
 WHERE cart.user_id = '$user_id'
 ";
@@ -40,7 +40,7 @@ while ($row = $result->fetch_assoc()) {
   $multiplier = (float)$row['weight_multiplier'];
   $final_price = round($base_price * $multiplier, 2);
   $original_price = round($row['price'] * $multiplier, 2);
-  
+
   $weightKey = (string)$multiplier;
   // normalize multiplier key
   if ($multiplier == 1.0) $weightKey = '1';
@@ -62,13 +62,14 @@ while ($row = $result->fetch_assoc()) {
 }
 
 // ==========================
-// FETCH SUGGESTED PRODUCTS FROM DB (EXCLUDE ALREADY IN CART)
+// FETCH SUGGESTED PRODUCTS (FAST STATIC QUERY)
 // ==========================
 $sugData = [];
-$not_in_clause = "";
+$not_in_ids = [84, 85, 86, 88, 98, 120];
 if (!empty($cart_product_ids)) {
-  $not_in_clause = "AND id NOT IN (" . implode(',', $cart_product_ids) . ")";
+  $not_in_ids = array_merge($not_in_ids, $cart_product_ids);
 }
+$not_in_clause = "AND id NOT IN (" . implode(',', $not_in_ids) . ")";
 $sug_query = "SELECT * FROM products WHERE status = 1 $not_in_clause LIMIT 4";
 $sug_result = $conn->query($sug_query);
 if ($sug_result) {
@@ -82,10 +83,8 @@ if ($sug_result) {
   }
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -97,31 +96,23 @@ if ($sug_result) {
   <!-- Load unique cart styles -->
   <link rel="stylesheet" href="assets/css/cartstyle.css?v=<?php echo time(); ?>">
 </head>
-
 <body class="cart-page-body">
-
   <?php include("includes/header.php"); ?>
-
   <div class="cart-header">
     <h2>Your Cart</h2>
   </div>
-
   <div class="cart-page-grid">
     <!-- Cart Items Container -->
     <div id="cart-items-list-container"></div>
-
     <!-- Summary Details Card -->
     <div id="summary-card-box" class="summary-card-box"></div>
   </div>
-
   <!-- SUGGESTIONS -->
   <div class="cart-suggestions-section">
-    <h3>Suggested Products</h3>
+    <h3 id="suggestions-header">Suggested Products</h3>
     <div class="suggestions-grid" id="cart-page-suggestions"></div>
   </div>
-
   <?php include("includes/footer.php"); ?>
-
   <script>
     // ==========================
     // DATA DATA
@@ -223,6 +214,9 @@ if ($sug_result) {
       .then(() => location.reload());
     }
 
+    // ==========================
+    // REMOVE ITEM
+    // ==========================
     function removeItem(product_id, weightMultiplier) {
       fetch("remove-cart-item.php", {
         method: "POST",
@@ -277,12 +271,32 @@ if ($sug_result) {
     }
 
     // ==========================
+    // LAZY LOAD AI RECOMMENDATIONS
+    // ==========================
+    function loadAISuggestions() {
+      if (cart.length === 0) return;
+
+      fetch("ai_cart_suggest.php")
+        .then(res => res.json())
+        .then(data => {
+          if (data.corrected && data.products.length > 0) {
+            suggestionsData = data.products;
+            const header = document.getElementById("suggestions-header");
+            if (header) {
+              header.innerHTML = "🎁 AI Recommended Pairs";
+            }
+            loadSuggestions();
+          }
+        })
+        .catch(() => {});
+    }
+
+    // ==========================
     // CONSTRUCTOR RUN
     // ==========================
     loadCart();
     loadSuggestions();
+    loadAISuggestions();
   </script>
-
 </body>
-
 </html>

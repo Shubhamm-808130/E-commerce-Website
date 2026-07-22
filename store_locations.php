@@ -4,15 +4,12 @@ include("config/db.php");
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Store Locations - Laddoo</title>
-  
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/footer.css?v=<?php echo time(); ?>">
-  
   <style>
     body {
       font-family: 'Poppins', sans-serif;
@@ -120,18 +117,13 @@ include("config/db.php");
     }
   </style>
 </head>
-
 <body>
-
   <?php include("includes/header.php"); ?>
-
   <div class="container store-container">
     <div class="store-card">
       <h2 class="store-title">Store Locations</h2>
       <div class="store-subtitle">Find Us & Savor Our Purity</div>
-
       <div class="store-list">
-        
         <!-- Store Location 1 -->
         <div class="store-item">
           <div class="store-name">
@@ -144,7 +136,6 @@ include("config/db.php");
             <div class="store-badge">Flagship Store & Workshop</div>
           </div>
         </div>
-
         <!-- Store Location 2 -->
         <div class="store-item">
           <div class="store-name">
@@ -157,14 +148,9 @@ include("config/db.php");
             <div class="store-badge">Distribution & Packing Unit</div>
           </div>
         </div>
-
       </div>
-
     </div>
   </div>
-
   <?php include("includes/footer.php"); ?>
-
 </body>
-
 </html>

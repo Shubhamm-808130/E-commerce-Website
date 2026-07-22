@@ -32,292 +32,21 @@ if ($cat_id == 2) {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title><?php echo htmlspecialchars($category_name); ?> - Laddoo</title>
   <link rel="stylesheet" href="assets/css/footer.css">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
-
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: Arial, sans-serif;
-    }
-
-    body {
-      background: #f8f9fa;
-    }
-
-    /* DYNAMIC HERO SECTION */
-    .hero {
-      height: 300px;
-      background: <?php echo $hero_gradient; ?>;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      text-align: center;
-      animation: fadeIn 1s ease-in-out;
-    }
-
-    .hero h1 {
-      font-size: 42px;
-      font-weight: bold;
-    }
-
-    .hero p {
-      margin-top: 10px;
-      font-size: 1.1rem;
-    }
-
-    /* VIEW TOGGLE CONTROLLER */
-    .view-toggle-container {
-      max-width: 1200px;
-      margin: 30px auto 0;
-      padding: 0 40px;
-      display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-    }
-
-    .toggle-btn {
-      background: #fff;
-      border: 1px solid #ccc;
-      color: #333;
-      padding: 8px 16px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      transition: all 0.3s ease;
-    }
-
-    .toggle-btn.active {
-      background: #ff6f00;
-      color: #fff;
-      border-color: #ff6f00;
-    }
-
-    /* ===== GRID VIEW (DEFAULT) ===== */
-    .container-box {
-      padding: 40px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 25px;
-      max-width: 1200px;
-      margin: 0 auto;
-      transition: all 0.3s ease;
-    }
-
-    .card-box {
-      background: #fff;
-      border-radius: 15px;
-      overflow: hidden;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
-      transition: all 0.4s ease;
-      display: flex;
-      flex-direction: column;
-    }
-
-    .card-box:hover {
-      transform: translateY(-8px);
-      box-shadow: 0 15px 30px rgba(0, 0, 0, 0.12);
-    }
-
-    .card-box img {
-      width: 100%;
-      height: 200px;
-      object-fit: cover;
-      transition: transform 0.4s ease;
-    }
-
-    .card-content {
-      padding: 20px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      flex-grow: 1;
-    }
-
-    .card-content h5 {
-      font-weight: bold;
-      font-size: 1.15rem;
-      margin-bottom: 8px;
-      color: #333;
-    }
-
-    .card-content .description {
-      display: none; /* Hidden in grid view */
-    }
-
-    .bottom-row {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 12px;
-      margin-top: auto;
-    }
-
-    /* PRICE */
-    .price {
-      font-size: 1.25rem;
-      font-weight: bold;
-      color: #e91e63;
-    }
-
-    .stock {
-      color: #e53935;
-      font-weight: bold;
-      font-size: 0.88rem;
-    }
-
-    /* BUTTONS */
-    .btn-group {
-      display: flex;
-      gap: 16px;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .buy-btn {
-      background: #ff6f00;
-      color: #fff;
-      border: none;
-      padding: 8px 18px;
-      border-radius: 5px;
-      font-weight: bold;
-      cursor: pointer;
-      transition: all 0.3s ease;
-      text-decoration: none;
-      display: inline-block;
-    }
-
-    .buy-btn:hover {
-      background: #e65100;
-    }
-
-    .cart-btn {
-      background: #000000;
-      color: #fff;
-      border: none;
-      width: 38px;
-      height: 36px;
-      border-radius: 5px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      transition: all 0.3s ease;
-    }
-
-    .cart-btn:hover {
-      background: #333;
-    }
-
-    /* ===== LIST VIEW (OVERRIDE SELECTORS) ===== */
-    .container-box.list-view {
-      display: flex;
-      flex-direction: column;
-      gap: 25px;
-      max-width: 1000px;
-    }
-
-    .container-box.list-view .card-box {
-      flex-direction: row;
-      border-radius: 12px;
-    }
-
-    .container-box.list-view .card-box:hover {
-      transform: scale(1.01) translateY(0);
-    }
-
-    .container-box.list-view .card-box img {
-      width: 220px;
-      height: 180px;
-      flex-shrink: 0;
-    }
-
-    .container-box.list-view .card-content {
-      padding: 20px;
-      text-align: left;
-    }
-
-    .container-box.list-view .card-content .description {
-      display: block; /* Shown in list view */
-      font-size: 0.95rem;
-      color: #555;
-      margin-bottom: 15px;
-    }
-
-    .container-box.list-view .bottom-row {
-      flex-direction: row;
-      justify-content: space-between;
-      align-items: center;
-      width: 100%;
-      margin-top: auto;
-    }
-
-    .container-box.list-view .btn-group {
-      justify-content: flex-end;
-    }
-
-    /* FADE ANIMATION */
-    @keyframes fadeIn {
-      from {
-        opacity: 0;
-        transform: translateY(30px);
-      }
-
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    /* CARD LOAD */
-    .card-box {
-      animation: fadeIn 0.8s ease forwards;
-    }
-
-    /* RESPONSIVE */
-    @media (max-width: 768px) {
-      .card-box, .container-box.list-view .card-box {
-        flex-direction: column;
-      }
-
-      .card-box img, .container-box.list-view .card-box img {
-        width: 100%;
-        height: 200px;
-      }
-
-      .card-content, .container-box.list-view .card-content {
-        text-align: center;
-      }
-
-      .bottom-row, .container-box.list-view .bottom-row {
-        flex-direction: column;
-        gap: 15px;
-      }
-    }
-  </style>
+  <!-- External CSS Asset -->
+  <link rel="stylesheet" href="assets/css/category.css">
 </head>
-
 <body>
-
-  <!-- HERO BANNER -->
-  <div class="hero">
+  <div class="hero" style="background: <?php echo $hero_gradient; ?>;">
     <div>
       <h1><?php echo htmlspecialchars($category_name); ?></h1>
       <p><?php echo htmlspecialchars($hero_subtitle); ?></p>
     </div>
   </div>
-
   <!-- VIEW MODE TOGGLER -->
   <div class="view-toggle-container">
     <button class="toggle-btn active" id="btn-grid" onclick="setViewMode('grid')" title="Grid View">
@@ -327,11 +56,10 @@ if ($cat_id == 2) {
       <i class="bi bi-list-ul"></i> List
     </button>
   </div>
-
   <!-- PRODUCTS CONTROLLER -->
   <div class="container-box" id="productsContainer">
     <?php
-    $query = "SELECT * FROM products WHERE status = 1 AND category_id = $cat_id ORDER BY id DESC";
+    $query = "SELECT * FROM products WHERE status = 1 AND category_id = $cat_id AND id NOT IN (84, 85, 86, 88, 98, 120) ORDER BY id DESC";
     $result = $conn->query($query);
 
     if ($result && $result->num_rows > 0):
@@ -339,7 +67,7 @@ if ($cat_id == 2) {
         $image = "Admin/uploads/" . $product['image'];
         $price = (!empty($product['offer_price']) && $product['offer_price'] > 0) ? $product['offer_price'] : $product['price'];
         $outOfStock = ($product['stock'] <= 0);
-        
+
         $displayName = htmlspecialchars($product['name']);
         if ($product['id'] == 97) {
           $displayName = "Peanuts Premium";
@@ -352,32 +80,53 @@ if ($cat_id == 2) {
         <div class="card-box">
           <img src="<?php echo $image; ?>" alt="<?php echo $displayName; ?>">
           <div class="card-content">
-            <h5><?php echo $displayName; ?></h5>
-            <p class="description"><?php echo htmlspecialchars($product['description']); ?></p>
+            <!-- Fetch Average Rating -->
+            <?php
+            $rating_res = mysqli_query($conn, "SELECT COALESCE(AVG(rating), 0) as avg_rating FROM reviews WHERE product_id = '" . $product['id'] . "'");
+            $avg_rating = 0;
+            if ($rating_res && $row = mysqli_fetch_assoc($rating_res)) {
+                $avg_rating = round($row['avg_rating'], 1);
+            }
 
+            $category_label = '';
+            if (isset($product['category_id'])) {
+                if ($product['category_id'] == 1) {
+                    $category_label = 'Sweet';
+                } elseif ($product['category_id'] == 2) {
+                    $category_label = 'Dry Fruits';
+                }
+            }
+            ?>
+            <?php if (!empty($category_label)): ?>
+                <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; text-align: left; margin: 4px 0 2px 0;">
+                    <?php echo $category_label; ?>
+                </div>
+            <?php endif; ?>
+            <h5 style="text-align: left; margin: 0 0 6px 0; font-weight: bold;"><?php echo $displayName; ?></h5>
+            <p class="description"><?php echo htmlspecialchars($product['description']); ?></p>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; width: 100%;">
+                <div class="price" style="font-size: 16px; font-weight: bold; color: #388e3c; margin: 0; display: inline-flex; align-items: center; gap: 6px;">
+                    ₹<?php echo $price; ?> / kg
+                    <?php if (!empty($product['offer_price']) && $product['offer_price'] > 0 && $product['offer_price'] < $product['price']): ?>
+                        <span style="text-decoration: line-through; color: #94a3b8; font-size: 0.85em;">₹<?php echo $product['price']; ?></span>
+                    <?php endif; ?>
+                </div>
+                <div style="font-size: 14px; color: #eab308; font-weight: bold; display: inline-flex; align-items: center; gap: 4px;">
+                    ⭐ <?php echo ($avg_rating > 0) ? $avg_rating : '0.0'; ?>
+                </div>
+            </div>
             <div class="bottom-row">
-              <div class="price">₹<?php echo $price; ?></div>
-              
               <div class="btn-group">
                 <?php if ($outOfStock): ?>
                   <span class="stock">Out of Stock</span>
                 <?php endif; ?>
-
-                <!-- BUY NOW -->
-                <a href="product.php?id=<?php echo $product['id']; ?>" style="text-decoration:none;">
-                  <button class="buy-btn" <?php if ($outOfStock) echo 'disabled'; ?>>
-                    Buy
-                  </button>
-                </a>
-
                 <!-- ADD TO CART -->
                 <button class="cart-btn" data-id="<?php echo $product['id']; ?>" <?php if ($outOfStock) echo 'disabled'; ?>>
-                  🛒
+                  🛒 Add to Cart
                 </button>
-
                 <!-- FAVORITE -->
-                <?php 
-                $is_fav = in_array($product['id'], $favIds); 
+                <?php
+                $is_fav = in_array($product['id'], $favIds);
                 $heart_class = $is_fav ? 'bi-heart-fill' : 'bi-heart';
                 ?>
                 <button class="fav-btn fav-btn-inline" data-id="<?php echo $product['id']; ?>" title="<?php echo $is_fav ? 'Remove from Favorites' : 'Add to Favorites'; ?>">
@@ -394,57 +143,8 @@ if ($cat_id == 2) {
       <p class="no-products">🎁 Products coming soon! Stay tuned.</p>
     <?php endif; ?>
   </div>
-
-  <!-- VIEW MODE DYNAMIC HANDLER -->
-  <script>
-    function setViewMode(mode) {
-      const container = document.getElementById('productsContainer');
-      const btnGrid = document.getElementById('btn-grid');
-      const btnList = document.getElementById('btn-list');
-
-      if (mode === 'grid') {
-        container.classList.remove('list-view');
-        btnGrid.classList.add('active');
-        btnList.classList.remove('active');
-        localStorage.setItem('category_view_mode', 'grid');
-      } else {
-        container.classList.add('list-view');
-        btnGrid.classList.remove('active');
-        btnList.classList.add('active');
-        localStorage.setItem('category_view_mode', 'list');
-      }
-    }
-
-    // Load saved preferences
-    document.addEventListener("DOMContentLoaded", () => {
-      const savedMode = localStorage.getItem('category_view_mode') || 'grid';
-      setViewMode(savedMode);
-    });
-  </script>
-
-  <!-- ADD TO CART FETCH SCRIPT -->
-  <script>
-    document.querySelectorAll(".cart-btn").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        let productId = btn.dataset.id;
-        fetch("add-to-cart.php", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
-          },
-          body: "product_id=" + productId
-        })
-        .then(() => {
-          window.location.href = "cart.php";
-        });
-      });
-    });
-  </script>
-
+  <!-- External JS Asset -->
+  <script src="assets/js/category.js"></script>
   <?php include("includes/footer.php"); ?>
-
 </body>
-
 </html>

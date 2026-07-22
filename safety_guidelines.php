@@ -4,15 +4,12 @@ include("config/db.php");
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Safety Guidelines - Laddoo</title>
-  
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/footer.css?v=<?php echo time(); ?>">
-  
   <style>
     body {
       font-family: 'Poppins', sans-serif;
@@ -91,16 +88,12 @@ include("config/db.php");
     }
   </style>
 </head>
-
 <body>
-
   <?php include("includes/header.php"); ?>
-
   <div class="container safety-container">
     <div class="safety-card">
       <h2 class="safety-title">Safety & Hygiene Guidelines</h2>
       <div class="safety-subtitle">Your Health is Our Highest Priority</div>
-
       <div class="safety-section">
         <h4>1. Artisanal Kitchen Safety Standards</h4>
         <p>At Laddoo Homemaid, our sweet-making process takes place in a strictly controlled, hygienic environment. Our food handling artisans adhere to the following regulations:</p>
@@ -110,7 +103,6 @@ include("config/db.php");
           <li>Frequent sanitization of kitchen counters, rolling boards, pans, and utensils before and after every batch.</li>
         </ul>
       </div>
-
       <div class="safety-section">
         <h4>2. Ingredient Hygiene</h4>
         <p>All ingredients are cleaned, filtered, and checked for high quality before sweet processing:
@@ -118,7 +110,6 @@ include("config/db.php");
            - We do not use chemically processed sugar alternatives or synthetic colorants that can cause allergies.
            - Desi ghee is sourced and checked for 100% purity markers.</p>
       </div>
-
       <div class="safety-section">
         <h4>3. Shelf Life and Preservation</h4>
         <p>Because our products are made without chemical preservatives, their shelf life is natural. To maintain their delicious taste and structure, please follow these guidelines:</p>
@@ -128,17 +119,12 @@ include("config/db.php");
           <li>Consumption within **15 to 20 days** of delivery is highly recommended for optimal freshness and texture.</li>
         </ul>
       </div>
-
       <div class="safety-section">
         <h4>4. Allergen Advisory</h4>
         <p>Our laddoos are prepared in a workshop that processes nuts, dairy products, and wheat. If you have severe nut allergies, lactose intolerance, or gluten sensitivity, please review our product ingredient descriptions or reach out to our Customer Care team before placing an order.</p>
       </div>
-
     </div>
   </div>
-
   <?php include("includes/footer.php"); ?>
-
 </body>
-
 </html>

@@ -4,11 +4,26 @@ include_once __DIR__ . '/config/session.php';
 
 $msg = "";
 
+if (isset($_GET['msg']) && $_GET['msg'] === 'deleted') {
+  $msg = "Your account has been deleted by the administration.";
+}
+
 if (isset($_POST['login'])) {
   $email = trim($_POST['email']);
   $password = $_POST['password'];
 
-  $stmt = $conn->prepare("SELECT * FROM users WHERE email=?");
+  // Check if deleted_at exists in users table to prevent crash on unmigrated DB
+  $hasDeletedAt = false;
+  $checkCol = $conn->query("SHOW COLUMNS FROM users LIKE 'deleted_at'");
+  if ($checkCol && $checkCol->num_rows > 0) {
+    $hasDeletedAt = true;
+  }
+
+  if ($hasDeletedAt) {
+    $stmt = $conn->prepare("SELECT * FROM users WHERE email=? AND deleted_at IS NULL");
+  } else {
+    $stmt = $conn->prepare("SELECT * FROM users WHERE email=?");
+  }
   $stmt->bind_param("s", $email);
   $stmt->execute();
   $result = $stmt->get_result();
@@ -17,13 +32,20 @@ if (isset($_POST['login'])) {
     $user = $result->fetch_assoc();
 
     if (password_verify($password, $user['password'])) {
-      session_regenerate_id(true);
+      if (isset($user['is_verified']) && (int)$user['is_verified'] === 0) {
+        $msg = "Your account is not activated. Please <a href='verify_register.php?email=" . urlencode($email) . "&status=sent' style='color:#ff7a18; font-weight:600;'>verify your email</a> first.";
+      } else {
+        unset($_SESSION['user_id']);
+        unset($_SESSION['user_name']);
+        unset($_SESSION['recently_viewed']);
+        session_regenerate_id(true);
 
-      $_SESSION['user_id'] = $user['id'];
-      $_SESSION['user_name'] = $user['name'];
+        $_SESSION['user_id'] = $user['id'];
+        $_SESSION['user_name'] = $user['name'];
 
-      header("Location: Myproject.php");
-      exit();
+        header("Location: Myproject.php");
+        exit();
+      }
     } else {
       $msg = "Invalid Email or Password";
     }
@@ -36,13 +58,11 @@ include("includes/header.php");
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title>User Login - Laddoo</title>
   <link rel="stylesheet" href="assets/css/footer.css">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  
   <style>
     body {
       font-family: 'Poppins', sans-serif;
@@ -171,20 +191,16 @@ include("includes/header.php");
     }
   </style>
 </head>
-
 <body>
-
   <div class="login-container">
     <div class="login-card">
       <h3 class="login-title">User Login</h3>
       <p class="login-subtitle">Access your account to order sweet treats & dry fruits.</p>
-
       <?php if (!empty($msg)): ?>
         <div class="alert alert-danger">
           ⚠️ <?php echo htmlspecialchars($msg); ?>
         </div>
       <?php endif; ?>
-
       <form method="post" action="login.php">
         <div class="form-group">
           <input type="email" name="email" class="form-control-custom" placeholder="Email Address" required value="<?php echo isset($_POST['email']) ? htmlspecialchars($_POST['email']) : ''; ?>">
@@ -192,18 +208,12 @@ include("includes/header.php");
         <div class="form-group" style="margin-bottom: 10px;">
           <input type="password" name="password" class="form-control-custom" placeholder="Password" required>
         </div>
-        
         <a href="forgot_password.php" class="forgot-password-link">Forgot Password?</a>
-        
         <button type="submit" name="login" class="btn-login">Login</button>
       </form>
-
       <p class="signup-text">Don't have an account? <a href="Myproject.php">Sign Up Here</a></p>
     </div>
   </div>
-
   <?php include("includes/footer.php"); ?>
-
 </body>
-
 </html>

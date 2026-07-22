@@ -19,7 +19,7 @@ if (isset($_POST['add_coupon'])) {
   $discount = floatval($_POST['discount'] ?? 0.00);
   $min_order_amount = floatval($_POST['min_order_amount'] ?? 0.00);
   $expiry_date = trim($_POST['expiry_date'] ?? '');
-  
+
   if ($expiry_date === '') {
     $expiry_date = null;
   }
@@ -110,16 +110,13 @@ $result = $conn->query("SELECT * FROM coupons ORDER BY id DESC");
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title>Manage Promo Coupons</title>
-
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
   <link href="assets/dark_mode.css" rel="stylesheet">
   <script src="assets/dark_mode.js"></script>
-
   <style>
     body {
       background: #f1f5f9;
@@ -167,16 +164,35 @@ $result = $conn->query("SELECT * FROM coupons ORDER BY id DESC");
       animation: pulse-glowing 2s infinite;
     }
   </style>
+  <link href="assets/layout.css" rel="stylesheet">
 </head>
-
 <body>
-
+    <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <h4 class="text-center text-white mb-4">Welcome Admin</h4>
+    <a href="dashboard.php"><i class="bi bi-speedometer2"></i> <span>Dashboard</span></a>
+    <a href="products.php"><i class="bi bi-box"></i> <span>Products</span></a>
+    <a href="categories.php"><i class="bi bi-tag"></i> <span>Categories</span></a>
+    <a href="coupons.php"><i class="bi bi-ticket-perforated"></i> <span>Coupons</span></a>
+    <a href="orders.php"><i class="bi bi-cart"></i> <span>Orders</span></a>
+    <a href="users.php"><i class="bi bi-people"></i> <span>Customers</span></a>
+    <a href="pincodes.php"><i class="bi bi-geo-alt"></i> <span>Pincodes</span></a>
+    <a href="reviews.php"><i class="bi bi-star"></i> <span>Reviews</span></a>
+    <a href="inquiries.php"><i class="bi bi-chat-right-text"></i> <span>Inquiries</span></a>
+    <a href="admin_profile.php"><i class="bi bi-person-circle"></i> <span>My Profile</span></a>
+    <a href="logout.php"><i class="bi bi-box-arrow-right"></i> <span>Logout</span></a>
+    <div class="sidebar-footer">
+      <span>Laddoo Store</span>
+    </div>
+  </div>
+  <!-- Main Content Wrapper -->
+  <div class="main" id="main">
   <!-- Topbar -->
   <div class="topbar position-relative">
     <div class="d-flex align-items-center gap-3">
-      <a href="dashboard.php" class="btn btn-light">
-        <i class="bi bi-arrow-left"></i> Back
-      </a>
+      <button class="btn btn-light" onclick="toggleSidebar()">
+        <i class="bi bi-list"></i>
+      </button>
       <span class="text-muted small">
         <i class="bi bi-person-badge text-primary me-1"></i>
         Admin: <strong><?php echo htmlspecialchars(ucfirst($_SESSION['admin'])); ?></strong>
@@ -186,9 +202,7 @@ $result = $conn->query("SELECT * FROM coupons ORDER BY id DESC");
         </span>
       </span>
     </div>
-
     <h5 class="mb-0 position-absolute start-50 translate-middle-x">Coupon Management</h5>
-
     <div class="d-flex align-items-center gap-3">
       <div class="dark-toggle-wrap">
         <i class="bi bi-sun"></i>
@@ -202,7 +216,6 @@ $result = $conn->query("SELECT * FROM coupons ORDER BY id DESC");
       </span>
     </div>
   </div>
-
   <div class="container mt-4">
     <!-- Messages -->
     <?php if ($error !== "") { ?>
@@ -217,7 +230,6 @@ $result = $conn->query("SELECT * FROM coupons ORDER BY id DESC");
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
       </div>
     <?php } ?>
-
     <div class="card">
       <div class="card-body">
         <div class="d-flex justify-content-between align-items-center mb-3 gap-3">
@@ -231,7 +243,6 @@ $result = $conn->query("SELECT * FROM coupons ORDER BY id DESC");
             <i class="bi bi-plus-circle me-1"></i> Add Coupon
           </button>
         </div>
-
         <div class="table-responsive">
           <table class="table table-hover align-middle" id="couponTable">
             <thead>
@@ -246,16 +257,16 @@ $result = $conn->query("SELECT * FROM coupons ORDER BY id DESC");
               </tr>
             </thead>
             <tbody>
-              <?php 
+              <?php
               $i = 1;
               if ($result && $result->num_rows > 0) {
-                while ($row = $result->fetch_assoc()) { 
+                while ($row = $result->fetch_assoc()) {
               ?>
                 <tr>
                   <td><?php echo $i++; ?></td>
                   <td class="fw-bold text-primary"><?php echo htmlspecialchars($row['code']); ?></td>
                   <td>
-                    <?php 
+                    <?php
                     if ($row['type'] === 'percentage') {
                       echo htmlspecialchars($row['discount']) . "% Off";
                     } else {
@@ -265,7 +276,7 @@ $result = $conn->query("SELECT * FROM coupons ORDER BY id DESC");
                   </td>
                   <td>₹<?php echo number_format($row['min_order_amount'], 2); ?></td>
                   <td>
-                    <?php 
+                    <?php
                     if ($row['expiry_date'] !== null) {
                       echo date('d M Y', strtotime($row['expiry_date']));
                     } else {
@@ -281,7 +292,7 @@ $result = $conn->query("SELECT * FROM coupons ORDER BY id DESC");
                     <?php } ?>
                   </td>
                   <td>
-                    <button class="btn btn-sm btn-warning btn-action me-1" 
+                    <button class="btn btn-sm btn-warning btn-action me-1"
                             onclick="openEditModal(<?php echo $row['id']; ?>, '<?php echo htmlspecialchars(addslashes($row['code'])); ?>', '<?php echo $row['type']; ?>', <?php echo $row['discount']; ?>, <?php echo $row['min_order_amount']; ?>, '<?php echo $row['expiry_date']; ?>', <?php echo $row['status']; ?>)">
                       <i class="bi bi-pencil"></i>
                     </button>
@@ -293,8 +304,8 @@ $result = $conn->query("SELECT * FROM coupons ORDER BY id DESC");
                     </form>
                   </td>
                 </tr>
-              <?php 
-                } 
+              <?php
+                }
               } else {
               ?>
                 <tr>
@@ -307,7 +318,6 @@ $result = $conn->query("SELECT * FROM coupons ORDER BY id DESC");
       </div>
     </div>
   </div>
-
   <!-- Add Coupon Modal -->
   <div class="modal fade" id="addCouponModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
@@ -350,7 +360,6 @@ $result = $conn->query("SELECT * FROM coupons ORDER BY id DESC");
       </div>
     </div>
   </div>
-
   <!-- Edit Coupon Modal -->
   <div class="modal fade" id="editCouponModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
@@ -401,8 +410,8 @@ $result = $conn->query("SELECT * FROM coupons ORDER BY id DESC");
       </div>
     </div>
   </div>
-
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  </div>
   <script>
     // Search filter
     document.getElementById("searchInput").addEventListener("keyup", function() {
@@ -451,7 +460,11 @@ $result = $conn->query("SELECT * FROM coupons ORDER BY id DESC");
       document.getElementById('edit_coupon_status').value = status;
       editModal.show();
     }
+
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("collapsed");
+      document.getElementById("main").classList.toggle("collapsed");
+    }
   </script>
 </body>
-
 </html>

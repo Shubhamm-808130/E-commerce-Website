@@ -34,14 +34,21 @@ if (isset($_POST['add'])) {
 
   // Image upload
   $image = validateAndSaveImage($_FILES['image'] ?? [], $uploadDir);
+  $image2 = validateAndSaveImage($_FILES['image2'] ?? [], $uploadDir);
+  $image3 = validateAndSaveImage($_FILES['image3'] ?? [], $uploadDir);
+  $image4 = validateAndSaveImage($_FILES['image4'] ?? [], $uploadDir);
+
+  if ($image2 === false || $image2 === null) $image2 = null;
+  if ($image3 === false || $image3 === null) $image3 = null;
+  if ($image4 === false || $image4 === null) $image4 = null;
 
   if ($image === false) {
-    $error = "Please upload a valid image file (jpg, jpeg, png, webp or gif, max 5MB).";
+    $error = "Please upload a valid main image file (jpg, jpeg, png, webp or gif, max 5MB).";
   } elseif ($image === null) {
-    $error = "Product image is required.";
+    $error = "Product main image is required.";
   } else {
-    $stmt = $conn->prepare("INSERT INTO products (name,price,stock,category_id,image,offer_price) VALUES (?,?,?,?,?,?)");
-    $stmt->bind_param("sdiisd", $name, $price, $stock, $category_id, $image, $offer_price);
+    $stmt = $conn->prepare("INSERT INTO products (name,price,stock,category_id,image,offer_price,image2,image3,image4) VALUES (?,?,?,?,?,?,?,?,?)");
+    $stmt->bind_param("sdiisdsss", $name, $price, $stock, $category_id, $image, $offer_price, $image2, $image3, $image4);
     $stmt->execute();
 
     $product_id = $conn->insert_id;
@@ -123,9 +130,10 @@ if (isset($_POST['add_multiple'])) {
       continue;
     }
 
-    $stmt = $conn->prepare("INSERT INTO products (name, price, stock, category_id, image, offer_price) VALUES (?, ?, ?, ?, ?, ?)");
-    $stmt->bind_param("sdiisd", $name, $price, $stock, $category_id, $image, $offer_price);
-    
+    $nullVal = null;
+    $stmt = $conn->prepare("INSERT INTO products (name, price, stock, category_id, image, offer_price, image2, image3, image4) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+    $stmt->bind_param("sdiisdsss", $name, $price, $stock, $category_id, $image, $offer_price, $nullVal, $nullVal, $nullVal);
+
     if ($stmt->execute()) {
       $success_count++;
     } else {
@@ -142,19 +150,15 @@ if (isset($_POST['add_multiple'])) {
   }
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title>Add Product</title>
-
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
   <link href="assets/dark_mode.css" rel="stylesheet">
   <script src="assets/dark_mode.js"></script>
-
   <style>
     body {
       background: linear-gradient(135deg, #eef2ff, #f8fafc);
@@ -225,27 +229,21 @@ if (isset($_POST['add_multiple'])) {
     }
   </style>
 </head>
-
 <body>
-
   <div class="container d-flex justify-content-center">
     <div id="formCard" class="card p-4 w-100" style="max-width: 600px;">
-
       <div class="mb-3 text-center">
         <h4 class="m-0">Add Product</h4>
       </div>
-
       <!-- Mode Toggle Switch -->
       <div class="d-flex justify-content-center mb-4">
         <div class="btn-group" role="group">
           <input type="radio" class="btn-check" name="add_mode" id="mode_single" checked onclick="switchMode('single')">
           <label class="btn btn-outline-primary" for="mode_single"><i class="bi bi-file-earmark-plusme-1"></i> Single Product</label>
-
           <input type="radio" class="btn-check" name="add_mode" id="mode_multiple" onclick="switchMode('multiple')">
           <label class="btn btn-outline-primary" for="mode_multiple"><i class="bi bi-grid-3x3-gap-fill me-1"></i> Multiple Products</label>
         </div>
       </div>
-
       <!-- Errors/Success Displays -->
       <?php if (!empty($error)) { ?>
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
@@ -253,14 +251,12 @@ if (isset($_POST['add_multiple'])) {
           <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
       <?php } ?>
-
       <?php if (!empty($success_message)) { ?>
         <div class="alert alert-success alert-dismissible fade show" role="alert">
           <i class="bi bi-check-circle-fill me-2"></i> <?php echo htmlspecialchars($success_message); ?>
           <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
       <?php } ?>
-
       <?php if (!empty($error_messages)) { ?>
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
           <h6 class="alert-heading fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i> Problems occurred:</h6>
@@ -272,7 +268,6 @@ if (isset($_POST['add_multiple'])) {
           <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
       <?php } ?>
-
       <!-- --------------------------------------------- -->
       <!-- SECTION 1: SINGLE PRODUCT FORM -->
       <!-- --------------------------------------------- -->
@@ -282,25 +277,21 @@ if (isset($_POST['add_multiple'])) {
             <label class="form-label fw-bold">Product Name</label>
             <input name="name" class="form-control" placeholder="Enter product name" required value="<?php echo isset($_POST['name']) && !isset($_POST['add_multiple']) ? htmlspecialchars($_POST['name']) : ''; ?>">
           </div>
-
           <div class="row">
             <div class="col-md-6 mb-3">
               <label class="form-label fw-bold">Price</label>
               <input name="price" type="number" step="0.01" class="form-control" placeholder="₹ Price" required value="<?php echo isset($_POST['price']) && !isset($_POST['add_multiple']) ? htmlspecialchars($_POST['price']) : ''; ?>">
             </div>
-
             <div class="col-md-6 mb-3">
               <label class="form-label fw-bold">Offer Price</label>
               <input name="offer_price" type="number" step="0.01" class="form-control" placeholder="₹ Offer Price" value="<?php echo isset($_POST['offer_price']) && !isset($_POST['add_multiple']) ? htmlspecialchars($_POST['offer_price']) : ''; ?>">
             </div>
           </div>
-
           <div class="row">
             <div class="col-md-6 mb-3">
               <label class="form-label fw-bold">Stock</label>
               <input name="stock" type="number" class="form-control" placeholder="Stock quantity" required value="<?php echo isset($_POST['stock']) && !isset($_POST['add_multiple']) ? htmlspecialchars($_POST['stock']) : ''; ?>">
             </div>
-
             <div class="col-md-6 mb-3">
               <label class="form-label fw-bold">Category</label>
               <select name="category_id" class="form-select" required>
@@ -312,72 +303,76 @@ if (isset($_POST['add_multiple'])) {
               </select>
             </div>
           </div>
-
-          <div class="mb-3">
-            <label class="form-label fw-bold">Product Image</label>
-            <input type="file" name="image" class="form-control" accept="image/*" onchange="previewImage(event)">
-            <img id="preview" class="preview">
+          <div class="row">
+            <div class="col-md-3 col-sm-6 mb-3">
+              <label class="form-label fw-bold">Main Product Image *</label>
+              <input type="file" name="image" class="form-control" accept="image/*" required onchange="previewProductImage(event, 'preview1')">
+              <img id="preview1" class="preview mt-2" style="max-height: 100px; display: none;">
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+              <label class="form-label fw-bold">Gallery Image 2</label>
+              <input type="file" name="image2" class="form-control" accept="image/*" onchange="previewProductImage(event, 'preview2')">
+              <img id="preview2" class="preview mt-2" style="max-height: 100px; display: none;">
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+              <label class="form-label fw-bold">Gallery Image 3</label>
+              <input type="file" name="image3" class="form-control" accept="image/*" onchange="previewProductImage(event, 'preview3')">
+              <img id="preview3" class="preview mt-2" style="max-height: 100px; display: none;">
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+              <label class="form-label fw-bold">Gallery Image 4</label>
+              <input type="file" name="image4" class="form-control" accept="image/*" onchange="previewProductImage(event, 'preview4')">
+              <img id="preview4" class="preview mt-2" style="max-height: 100px; display: none;">
+            </div>
           </div>
-
           <hr>
-
           <h5 class="mt-4 mb-3">🏠 Homepage Slider (Optional)</h5>
-
           <div class="form-check mb-3">
             <input class="form-check-input" type="checkbox" id="show_slider" name="show_slider" value="1" <?php echo isset($_POST['show_slider']) ? 'checked' : ''; ?>>
             <label class="form-check-label" for="show_slider">
               Show this product on Homepage Slider
             </label>
           </div>
-
           <div id="sliderFields" style="display:<?php echo isset($_POST['show_slider']) ? 'block' : 'none'; ?>;">
             <div class="mb-3">
               <label class="form-label fw-bold">Slider Title</label>
               <input type="text" name="slider_title" class="form-control" placeholder="Slider title" value="<?php echo isset($_POST['slider_title']) ? htmlspecialchars($_POST['slider_title']) : ''; ?>">
             </div>
-
             <div class="mb-3">
               <label class="form-label fw-bold">Slider Description</label>
               <textarea name="slider_description" class="form-control" rows="3" placeholder="Slider description"><?php echo isset($_POST['slider_description']) ? htmlspecialchars($_POST['slider_description']) : ''; ?></textarea>
             </div>
-
             <div class="row">
               <div class="col-md-6 mb-3">
                 <label class="form-label fw-bold">Left Slider Image</label>
                 <input type="file" name="left_image" class="form-control" accept="image/*">
               </div>
-
               <div class="col-md-6 mb-3">
                 <label class="form-label fw-bold">Right Slider Image</label>
                 <input type="file" name="right_image" class="form-control" accept="image/*">
               </div>
             </div>
-
             <div class="row">
               <div class="col-md-6 mb-3">
                 <label class="form-label fw-bold">Background Color</label>
                 <input type="color" name="bg_color" class="form-control form-control-color w-100" value="<?php echo isset($_POST['bg_color']) ? htmlspecialchars($_POST['bg_color']) : '#FFD700'; ?>">
               </div>
-
               <div class="col-md-6 mb-3">
                 <label class="form-label fw-bold">Slider Order</label>
                 <input type="number" name="sort_order" class="form-control" value="<?php echo isset($_POST['sort_order']) ? htmlspecialchars($_POST['sort_order']) : '1'; ?>">
               </div>
             </div>
           </div>
-
           <button name="add" class="btn btn-primary w-100 mt-3"><i class="bi bi-plus-circle me-1"></i> Add Product</button>
           <a href="products.php" class="btn btn-light w-100 mt-2">Back to Products</a>
         </form>
       </div>
-
       <!-- --------------------------------------------- -->
       <!-- SECTION 2: MULTIPLE PRODUCTS FORM -->
       <!-- --------------------------------------------- -->
       <div id="multipleProductSection" style="display: none;">
         <form method="POST" enctype="multipart/form-data" id="multipleProductsForm">
           <input type="hidden" name="product_count" id="product_count" value="1">
-
           <div class="table-responsive">
             <table class="table table-bordered align-middle" id="productsTable">
               <thead>
@@ -426,7 +421,6 @@ if (isset($_POST['add_multiple'])) {
               </tbody>
             </table>
           </div>
-
           <div class="d-flex justify-content-between align-items-center mt-3">
             <button type="button" class="btn btn-outline-primary" onclick="addRow()"><i class="bi bi-plus"></i> Add Product Row</button>
             <button type="submit" name="add_multiple" class="btn btn-success px-4 fw-bold"><i class="bi bi-save"></i> Save All Products</button>
@@ -434,12 +428,9 @@ if (isset($_POST['add_multiple'])) {
           <a href="products.php" class="btn btn-light w-100 mt-3">Back to Products</a>
         </form>
       </div>
-
     </div>
   </div>
-
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
   <!-- Mode Switch & Preview Scripts -->
   <script>
     function switchMode(mode) {
@@ -458,10 +449,10 @@ if (isset($_POST['add_multiple'])) {
       }
     }
 
-    function previewImage(event) {
+    function previewProductImage(event, targetId) {
       let reader = new FileReader();
       reader.onload = function() {
-        let output = document.getElementById('preview');
+        let output = document.getElementById(targetId);
         output.src = reader.result;
         output.style.display = "block";
       }
@@ -470,7 +461,6 @@ if (isset($_POST['add_multiple'])) {
       }
     }
   </script>
-
   <!-- Multiple Row dynamic handler -->
   <script>
     let rowIndex = 1;
@@ -484,7 +474,7 @@ if (isset($_POST['add_multiple'])) {
       const tableBody = document.querySelector("#productsTable tbody");
       const newRow = document.createElement("tr");
       newRow.id = `row_${rowIndex}`;
-      
+
       newRow.innerHTML = `
         <td class="text-center fw-bold row-index"></td>
         <td>
@@ -553,7 +543,6 @@ if (isset($_POST['add_multiple'])) {
       }
     }
   </script>
-
   <!-- Slider Toggle Handler -->
   <script>
     const sliderCheckbox = document.getElementById("show_slider");
@@ -567,7 +556,6 @@ if (isset($_POST['add_multiple'])) {
       }
     });
   </script>
-
   <!-- Handle server-side redirection/refresh modes -->
   <script>
     document.addEventListener("DOMContentLoaded", function() {
@@ -581,7 +569,5 @@ if (isset($_POST['add_multiple'])) {
       updateIndices();
     });
   </script>
-
 </body>
-
 </html>

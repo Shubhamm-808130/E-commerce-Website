@@ -43,14 +43,11 @@ $addrStmt->bind_param("i", $order_id);
 $addrStmt->execute();
 $addr = $addrStmt->get_result()->fetch_assoc();
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title>Order Confirmed - Laddoo</title>
-
   <style>
     body {
       margin: 0;
@@ -159,16 +156,12 @@ $addr = $addrStmt->get_result()->fetch_assoc();
     }
   </style>
 </head>
-
 <body>
-
   <div class="wrapper">
     <div class="success-card">
-
       <div class="tick">✓</div>
       <h2>Order Placed Successfully!</h2>
       <p class="sub">Order ID: #<?php echo $order['order_id']; ?> &middot; Status: <?php echo htmlspecialchars($order['order_status']); ?></p>
-
       <div class="order-box">
         <h4>Items</h4>
         <?php while ($item = $items->fetch_assoc()) { ?>
@@ -180,13 +173,11 @@ $addr = $addrStmt->get_result()->fetch_assoc();
             <span>₹<?php echo htmlspecialchars($item['price'] * $item['quantity']); ?></span>
           </div>
         <?php } ?>
-
         <div class="total-row">
           <span>Total (<?php echo htmlspecialchars($order['payment_method']); ?>)</span>
           <span>₹<?php echo htmlspecialchars($order['total_amount']); ?></span>
         </div>
       </div>
-
       <div class="order-box">
         <h4>Delivery Address</h4>
         <div class="address-text">
@@ -200,13 +191,9 @@ $addr = $addrStmt->get_result()->fetch_assoc();
           <?php } ?>
         </div>
       </div>
-
       <a href="order_history.php" class="btn-home">View My Orders</a>
       <a href="Myproject.php" class="btn-home" style="background:#666; margin-top:10px;">Continue Shopping</a>
-
     </div>
   </div>
-
 </body>
-
 </html>

@@ -26,7 +26,7 @@ $price = (!empty($product['offer_price']) && $product['offer_price'] > 0)
 
 $similar = $conn->query("
 SELECT * FROM products
-WHERE id != $id AND status=1
+WHERE id != $id AND status=1 AND id NOT IN (84, 85, 86, 88, 98, 120)
 LIMIT 7
 ");
 
@@ -90,11 +90,36 @@ $revStmt = $conn->prepare("
 $revStmt->bind_param("i", $id);
 $revStmt->execute();
 $reviews_res = $revStmt->get_result();
-?>
 
+// ✅ GENERATE AI REVIEW SUMMARY (WITH SESSION CACHE)
+$ai_review_summary = null;
+if ($total_reviews > 0) {
+  $cache_key = 'ai_summary_product_' . $id;
+  if (isset($_SESSION[$cache_key])) {
+    $ai_review_summary = $_SESSION[$cache_key];
+  } else {
+    // Fetch review texts
+    $revTextQuery = $conn->query("SELECT review_text FROM reviews WHERE product_id = $id ORDER BY id DESC LIMIT 15");
+    if ($revTextQuery && $revTextQuery->num_rows > 0) {
+      $all_revs = [];
+      while ($rt = $revTextQuery->fetch_assoc()) {
+        $all_revs[] = trim($rt['review_text']);
+      }
+      $reviews_string = implode(". ", $all_revs);
+
+      include_once __DIR__ . '/includes/gemini_helper.php';
+      $prompt = "Here are user reviews for '{$product['name']}':\n\"{$reviews_string}\"\nSummarize customer feedback (pros, cons, and overall satisfaction) in exactly 1 or 2 sweet, warm sentences in English. Do not add intro or signatures, just return the summary text.";
+
+      $ai_review_summary = callGeminiAPI($prompt, "You are a customer reviews summarizer. Return only 1-2 friendly sentences.");
+      if ($ai_review_summary) {
+        $_SESSION[$cache_key] = $ai_review_summary;
+      }
+    }
+  }
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -102,92 +127,46 @@ $reviews_res = $revStmt->get_result();
   <meta name="description" content="Buy <?php echo htmlspecialchars($product['name']); ?> online at best price from Laddoo Home Made.">
   <link rel="stylesheet" href="assets/css/footer.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
   <link rel="stylesheet" href="assets/css/product_style.css">
-  <style>
-    .star-rating-inputs {
-      display: flex;
-      flex-direction: row-reverse;
-      justify-content: flex-end;
-      gap: 5px;
-    }
-    .star-rating-inputs input {
-      display: none;
-    }
-    .star-rating-inputs label {
-      font-size: 28px;
-      color: #cbd5e1;
-      cursor: pointer;
-      transition: color 0.15s;
-    }
-    .star-rating-inputs input:checked ~ label,
-    .star-rating-inputs label:hover,
-    .star-rating-inputs label:hover ~ label {
-      color: #ffc107;
-    }
-    .review-item {
-      margin-bottom: 20px;
-      background: #fff;
-      padding: 15px;
-      border-radius: 10px;
-      border: 1px solid #edf2f7;
-    }
-    .review-avatar {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      color: #fff;
-      font-weight: bold;
-      font-size: 16px;
-    }
-    .add-review-card {
-      margin-top: 30px;
-      padding: 20px;
-      border-radius: 12px;
-      background: #f8fafc;
-      border: 1px solid #e2e8f0;
-    }
-  </style>
+  <!-- External CSS Asset -->
+  <link rel="stylesheet" href="assets/css/product_detail.css">
 </head>
-
 <body>
-
   <?php include("includes/header.php"); ?>
-
   <!-- PRODUCT MAIN -->
   <main class="product-main" style="margin-top:20px;">
-
     <!-- ---- IMAGE SECTION ---- -->
     <section class="product-images anim-slide-left anim-delay-1" id="imageSection">
       <div class="image-wrapper" id="imageWrapper" style="position: relative;">
         <img id="product-image" src="<?php echo $image; ?>" alt="<?php echo htmlspecialchars($product['name']); ?>">
-        <?php 
-        $is_fav = in_array($product['id'], $favIds); 
+        <?php
+        $is_fav = in_array($product['id'], $favIds);
         $heart_class = $is_fav ? 'bi-heart-fill' : 'bi-heart';
         ?>
         <button class="fav-btn" data-id="<?php echo $product['id']; ?>" title="<?php echo $is_fav ? 'Remove from Favorites' : 'Add to Favorites'; ?>" style="top: 20px; right: 20px; width: 44px; height: 44px;">
           <i class="bi <?php echo $heart_class; ?>" style="font-size: 20px;"></i>
         </button>
       </div>
-
-      <div class="thumbnail-list">
-        <img src="<?php echo $image; ?>" onclick="changeImage(this)" class="active-thumb">
-        <img src="<?php echo $image; ?>" onclick="changeImage(this)">
-        <img src="<?php echo $image; ?>" onclick="changeImage(this)">
-        <img src="<?php echo $image; ?>" onclick="changeImage(this)">
-      </div>
+      <?php
+      $gallery = [];
+      if (!empty($product['image'])) $gallery[] = $product['image'];
+      if (!empty($product['image2'])) $gallery[] = $product['image2'];
+      if (!empty($product['image3'])) $gallery[] = $product['image3'];
+      if (!empty($product['image4'])) $gallery[] = $product['image4'];
+      ?>
+      <?php if (count($gallery) > 1) { ?>
+        <div class="thumbnail-list">
+          <?php foreach ($gallery as $index => $imgName) { ?>
+            <img src="Admin/uploads/<?php echo $imgName; ?>" onclick="changeImage(this)" class="<?php echo $index === 0 ? 'active-thumb' : ''; ?>">
+          <?php } ?>
+        </div>
+      <?php } ?>
     </section>
-
     <!-- ---- INFO SECTION ---- -->
     <section class="product-info anim-slide-right anim-delay-2">
-
       <!-- Main Info Card -->
       <div class="info-card">
         <h1 class="product-name"><?php echo htmlspecialchars($product['name']); ?></h1>
-
         <!-- Rating -->
         <div class="rating-row">
           <span class="rating-badge">
@@ -195,7 +174,7 @@ $reviews_res = $revStmt->get_result();
             <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/></svg>
           </span>
           <span class="rating-count">
-            <?php 
+            <?php
             if ($total_reviews > 0) {
               echo $total_reviews . " Rating" . ($total_reviews == 1 ? "" : "s");
             } else {
@@ -204,14 +183,12 @@ $reviews_res = $revStmt->get_result();
             ?>
           </span>
         </div>
-
         <!-- Price -->
-        <div class="price-row" id="priceDisplay">
+        <div class="price-row" id="priceDisplay" data-base-price="<?php echo $price; ?>">
           <span class="current-price">₹<?php echo $price; ?></span>
           <span class="original-price">₹<?php echo $price + 200; ?></span>
           <span class="discount-badge">20% OFF</span>
         </div>
-
         <!-- Offers -->
         <div class="offers-section">
           <div class="offers-title">🏷️ Available Offers</div>
@@ -228,7 +205,6 @@ $reviews_res = $revStmt->get_result();
             <span><strong>Free Delivery</strong> on orders above ₹1,499</span>
           </div>
         </div>
-
         <!-- Quantity -->
         <div class="quantity-section">
           <div class="quantity-label">Select Weight</div>
@@ -239,7 +215,6 @@ $reviews_res = $revStmt->get_result();
             <div class="qty-pill" onclick="selectQuantity(this, 2)">2 Kg</div>
           </div>
         </div>
-
         <!-- Action Buttons -->
         <div class="action-buttons">
           <form action="add-to-cart.php" method="POST" style="flex:1;display:flex;">
@@ -259,7 +234,6 @@ $reviews_res = $revStmt->get_result();
           </form>
         </div>
       </div>
-
       <!-- Delivery Card -->
       <div class="delivery-card anim-fade-up anim-delay-3">
         <h2>📦 Delivery Details</h2>
@@ -273,10 +247,8 @@ $reviews_res = $revStmt->get_result();
           <span class="free-tag">FREE</span>
         </div>
       </div>
-
     </section>
   </main>
-
   <!-- SPECS SECTION -->
   <div class="specs-card anim-fade-up anim-delay-4" style="max-width:1280px; padding-left:24px; padding-right:24px; margin-left:auto; margin-right:auto;">
     <h2>📋 Product Specifications</h2>
@@ -307,18 +279,16 @@ $reviews_res = $revStmt->get_result();
       </div>
     </div>
   </div>
-
   <!-- REVIEWS SECTION -->
   <div class="reviews-section anim-fade-up anim-delay-4">
     <div class="reviews-card">
       <h2>⭐ Ratings &amp; Reviews</h2>
-
       <div class="reviews-overview">
         <!-- Overall Rating -->
         <div class="overall-rating">
           <div class="big-rating"><?php echo $avg_rating > 0 ? $avg_rating : '0.0'; ?></div>
           <div class="big-stars" style="color: #ffc107; font-size: 22px;">
-            <?php 
+            <?php
             $fullStars = floor($avg_rating);
             $halfStar = ($avg_rating - $fullStars) >= 0.5 ? 1 : 0;
             $emptyStars = 5 - $fullStars - $halfStar;
@@ -327,11 +297,10 @@ $reviews_res = $revStmt->get_result();
           </div>
           <div class="total-ratings"><?php echo $total_reviews; ?> Ratings</div>
         </div>
-
         <!-- Bar Chart -->
         <div class="rating-bars">
-          <?php 
-          for ($i = 5; $i >= 1; $i--) { 
+          <?php
+          for ($i = 5; $i >= 1; $i--) {
             $count = $stars_count[$i];
             $pct = $total_reviews > 0 ? round(($count / $total_reviews) * 100) : 0;
           ?>
@@ -346,11 +315,22 @@ $reviews_res = $revStmt->get_result();
           <?php } ?>
         </div>
       </div>
-
+      <!-- ✅ AI REVIEW SUMMARY CARD -->
+      <?php if (!empty($ai_review_summary)): ?>
+        <div style="background: #fffdf5; border: 1px dashed #f57c00; border-radius: 12px; padding: 18px; margin: 25px 0 15px 0; display: flex; gap: 12px; align-items: flex-start; box-shadow: 0 4px 10px rgba(245, 124, 0, 0.03); text-align: left;">
+          <div style="font-size: 24px; line-height: 1;">✨</div>
+          <div>
+            <div style="font-weight: 700; color: #78350f; font-size: 14.5px; margin-bottom: 4px;">AI Review Summary</div>
+            <div style="font-size: 13.5px; color: #92400e; line-height: 1.4; font-style: italic;">
+              "<?php echo htmlspecialchars($ai_review_summary); ?>"
+            </div>
+          </div>
+        </div>
+      <?php endif; ?>
       <!-- Review Cards -->
       <h3 class="mt-4 mb-3" style="font-size: 18px; font-weight: bold; border-bottom: 2px solid #edf2f7; padding-bottom: 8px;">Customer Feedback</h3>
       <div class="review-list">
-        <?php 
+        <?php
         if ($reviews_res && $reviews_res->num_rows > 0) {
           $colors = [
             'linear-gradient(135deg,#667eea,#764ba2)',
@@ -382,21 +362,19 @@ $reviews_res = $revStmt->get_result();
               </div>
               <div class="review-text" style="color:#475569; font-size:14px; line-height: 1.5; padding-left: 48px;"><?php echo htmlspecialchars($rev['review_text']); ?></div>
             </div>
-        <?php 
+        <?php
           }
-        } else { 
+        } else {
         ?>
           <p class="text-center text-muted py-4">No reviews yet for this product. Be the first to share your experience!</p>
         <?php } ?>
       </div>
-
       <!-- Add Review Section -->
       <?php if (isset($_SESSION['user_id'])) { ?>
         <div class="add-review-card mt-4">
           <h4 class="mb-3" style="font-weight: 700; color: #1e293b;">✍️ Add a Review</h4>
           <form action="add_review.php" method="POST">
             <input type="hidden" name="product_id" value="<?php echo $id; ?>">
-            
             <div class="mb-3">
               <label class="d-block fw-semibold mb-2" style="font-size: 15px; color: #334155;">Your Rating:</label>
               <div class="star-rating-inputs">
@@ -406,12 +384,10 @@ $reviews_res = $revStmt->get_result();
                 <?php } ?>
               </div>
             </div>
-
             <div class="mb-3">
               <label for="reviewText" class="fw-semibold mb-2" style="font-size: 15px; color: #334155;">Your Feedback:</label>
               <textarea class="form-control" id="reviewText" name="review_text" rows="3" placeholder="Share your feedback about the product's taste, quality, packaging..." style="border-radius: 8px; font-size:14px;" required></textarea>
             </div>
-
             <button type="submit" class="btn btn-warning fw-bold text-dark px-4 py-2" style="border-radius: 8px; font-size: 14px;">Submit Review</button>
           </form>
         </div>
@@ -421,10 +397,8 @@ $reviews_res = $revStmt->get_result();
           <a href="login.php" class="btn btn-warning fw-bold text-dark px-4 py-2" style="border-radius: 8px; font-size: 14px;">Please Login to Leave a Review</a>
         </div>
       <?php } ?>
-
     </div>
   </div>
-
   <!-- RECENTLY VIEWED PRODUCTS -->
   <?php if (!empty($recent_products)) { ?>
   <div class="similar-section anim-fade-up anim-delay-4">
@@ -436,7 +410,6 @@ $reviews_res = $revStmt->get_result();
           <button class="scroll-arrow" onclick="scrollRecent(1)">❯</button>
         </div>
       </div>
-
       <div class="product-scroll" id="recentScroll">
         <?php foreach ($recent_products as $ritem) { ?>
           <div class="sim-product-card"
@@ -450,7 +423,6 @@ $reviews_res = $revStmt->get_result();
     </div>
   </div>
   <?php } ?>
-
   <!-- SIMILAR PRODUCTS -->
   <div class="similar-section anim-fade-up anim-delay-5">
     <div class="similar-card">
@@ -461,7 +433,6 @@ $reviews_res = $revStmt->get_result();
           <button class="scroll-arrow" onclick="scrollProducts(1)">❯</button>
         </div>
       </div>
-
       <div class="product-scroll" id="productScroll">
         <?php while ($item = $similar->fetch_assoc()) { ?>
           <div class="sim-product-card"
@@ -474,142 +445,8 @@ $reviews_res = $revStmt->get_result();
       </div>
     </div>
   </div>
-
   <?php include("includes/footer.php"); ?>
-
-  <script>
-    // ============ BASE PRICE ============
-    let basePrice = <?php echo $price; ?>;
-
-    // ============ THUMBNAIL ============
-    function changeImage(el) {
-      document.getElementById('product-image').src = el.src;
-      document.querySelectorAll('.thumbnail-list img')
-        .forEach(t => t.classList.remove('active-thumb'));
-      el.classList.add('active-thumb');
-    }
-
-    // ============ QUANTITY ============
-    function selectQuantity(pill, multiplier) {
-      document.querySelectorAll('.qty-pill')
-        .forEach(p => p.classList.remove('active'));
-      pill.classList.add('active');
-
-      let newPrice = basePrice * multiplier;
-      document.getElementById('priceDisplay').innerHTML =
-        `<span class="current-price">₹${newPrice}</span>
-         <span class="original-price">₹${newPrice + 200}</span>
-         <span class="discount-badge">20% OFF</span>`;
-
-      const orderWeightMultiplier = document.getElementById('orderWeightMultiplier');
-      if (orderWeightMultiplier) {
-        orderWeightMultiplier.value = multiplier;
-      }
-      document.getElementById('cartWeightMultiplier').value = multiplier;
-    }
-
-    // ============ PINCODE ============
-    let pincodeStatus = "unchecked";
-
-    document.addEventListener("DOMContentLoaded", function() {
-      const pinInput = document.getElementById("pincode");
-      if (pinInput) {
-        pinInput.addEventListener("input", function() {
-          pincodeStatus = "unchecked";
-          pinInput.style.borderColor = "";
-          const result = document.getElementById("delivery-result");
-          if (result) result.innerHTML = "";
-        });
-      }
-
-      document.querySelectorAll(".action-buttons form").forEach(form => {
-        form.addEventListener("submit", function(e) {
-          const isOrderNow = form.querySelector('input[name="redirect_to_checkout"]') !== null;
-
-          if (isOrderNow && pincodeStatus === "unchecked") {
-            e.preventDefault();
-            alert("❌ Please enter and check your delivery pincode first before placing an order.");
-            if (pinInput) pinInput.focus();
-          } else if (pincodeStatus === "unavailable") {
-            e.preventDefault();
-            const actionText = isOrderNow ? "order this product" : "add this product to the cart";
-            alert("❌ Delivery is not available at your checked pincode. You cannot " + actionText + ".");
-            if (pinInput) pinInput.focus();
-          }
-        });
-      });
-    });
-
-    function checkPincode() {
-      let pincode = document.getElementById("pincode").value.trim();
-      let result = document.getElementById("delivery-result");
-
-      if (pincode.length !== 6 || isNaN(pincode)) {
-        result.innerHTML = "⚠️ Please enter a valid 6-digit pincode";
-        result.style.color = "#dc2626";
-        pincodeStatus = "unchecked";
-        return;
-      }
-
-      fetch("check_pincode.php", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: "pincode=" + pincode
-      })
-      .then(res => res.text())
-      .then(data => {
-        if (data.trim() === "available") {
-          result.innerHTML = "✅ Delivery available at this pincode!";
-          result.style.color = "#16a34a";
-          document.getElementById("pincode").style.borderColor = "#16a34a";
-          pincodeStatus = "available";
-        } else {
-          result.innerHTML = "❌ Sorry, delivery not available here";
-          result.style.color = "#dc2626";
-          document.getElementById("pincode").style.borderColor = "#dc2626";
-          pincodeStatus = "unavailable";
-        }
-      });
-    }
-
-    // ============ SIMILAR PRODUCTS SCROLL ============
-    function scrollProducts(dir) {
-      const container = document.getElementById('productScroll');
-      container.scrollBy({ left: dir * 240, behavior: 'smooth' });
-    }
-
-    // ============ RECENTLY VIEWED SCROLL ============
-    function scrollRecent(dir) {
-      const container = document.getElementById('recentScroll');
-      if (container) container.scrollBy({ left: dir * 240, behavior: 'smooth' });
-    }
-
-    // ============ ANIMATE RATING BARS ON SCROLL ============
-    (function() {
-      const observer = new IntersectionObserver((entries) => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            document.querySelectorAll('.bar-fill').forEach(bar => {
-              bar.style.width = bar.dataset.width;
-            });
-            observer.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.3 });
-
-      const reviewsEl = document.querySelector('.reviews-overview');
-      if (reviewsEl) observer.observe(reviewsEl);
-    })();
-
-    // ============ BACK/FORWARD RELOAD ============
-    window.addEventListener("pageshow", function(event) {
-      if (event.persisted ||
-          performance.getEntriesByType("navigation")[0].type === "back_forward") {
-        window.location.reload();
-      }
-    });
-  </script>
-
+  <!-- External JS Asset -->
+  <script src="assets/js/product_detail.js"></script>
 </body>
-
 </html>

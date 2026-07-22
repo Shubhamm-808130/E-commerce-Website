@@ -254,14 +254,12 @@ header {
   display: none;
 }
 
-
 /* USER SECTION ALIGNMENT */
 .user-section {
   display: flex;
   align-items: center;
   gap: 15px;
 }
-
 
 /* Profile Image */
 .profile-img img {
@@ -344,34 +342,54 @@ header {
 
 /* Responsive Nav Links & Logo Sizes */
 @media (max-width: 768px) {
+  .header {
+    flex-wrap: wrap !important;
+    padding: 15px 20px !important;
+    border-radius: 0 0 20px 20px !important;
+    gap: 12px !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+  }
+  .logo {
+    flex: 0 1 auto !important;
+  }
   .logo h1 {
-    font-size: 23px; /* Scaled down from 28px */
+    font-size: 22px !important;
   }
   .logo p {
-    font-size: 13px; /* Scaled down from 16px */
+    font-size: 12px !important;
+  }
+  .search-box {
+    order: 3 !important; /* Push search box to the next line */
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 5px 0 !important;
   }
   .icons {
-    gap: 12px; /* Less gap to prevent wrap */
+    flex: 0 0 auto !important;
+    gap: 12px !important;
+    justify-content: flex-end !important;
   }
   .icon-link {
-    font-size: 15px; /* Scaled down from 17px */
+    font-size: 14px !important;
   }
 }
 
 @media (max-width: 576px) {
+  .header {
+    padding: 12px 15px !important;
+    gap: 8px !important;
+  }
   .logo h1 {
-    font-size: 19px; /* Scaled down further */
+    font-size: 18px !important;
   }
   .logo p {
-    font-size: 11px; /* Scaled down further */
+    font-size: 10px !important;
   }
   .icons {
-    gap: 8px; /* Compact spacing */
+    gap: 8px !important;
   }
   .icon-link {
-    font-size: 13px; /* Compact fonts */
-  }
-  .header {
-    padding: 16px 15px; /* Reduce vertical padding on mobile */
+    font-size: 12px !important;
   }
 }

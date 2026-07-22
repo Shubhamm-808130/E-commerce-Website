@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $insertStmt->execute();
     }
   }
-  
+
   header("Location: product.php?id=" . $product_id);
   exit();
 } else {

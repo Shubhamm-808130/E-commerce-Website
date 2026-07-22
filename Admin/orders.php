@@ -22,7 +22,7 @@ if ($userIdFilter > 0) {
   $conditions[] = "o.user_id = ?";
   $params[] = $userIdFilter;
   $types .= "i";
-  
+
   // Fetch filtered user's name for display in banner
   $userQuery = $conn->prepare("SELECT name FROM users WHERE id = ? LIMIT 1");
   $userQuery->bind_param("i", $userIdFilter);
@@ -52,6 +52,12 @@ if (count($conditions) > 0) {
 }
 
 // Pagination setup
+$sort = isset($_GET['sort']) ? trim($_GET['sort']) : 'asc';
+if ($sort !== 'desc') {
+  $sort = 'asc';
+}
+$orderDir = ($sort === 'asc') ? 'ASC' : 'DESC';
+
 $limit = 15;
 $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
 $offset = ($page - 1) * $limit;
@@ -72,11 +78,11 @@ $totalPages = ceil($totalRows / $limit);
 if ($totalPages < 1) $totalPages = 1;
 
 $queryStr = "
-  SELECT o.*, u.name 
+  SELECT o.*, u.name
   FROM orders o
   LEFT JOIN users u ON o.user_id = u.id
   $whereClause
-  ORDER BY o.order_id DESC
+  ORDER BY o.order_id $orderDir
 ";
 
 if (count($conditions) > 0) {
@@ -110,7 +116,7 @@ while ($row = $resCounts->fetch_assoc()) {
   $st = strtolower($row['order_status']);
   $cnt = (int)$row['cnt'];
   $counts['total'] += $cnt;
-  
+
   if ($st === 'pending' || $st === 'confirmed') {
     $counts['pending'] += $cnt;
   } elseif ($st === 'shipped') {
@@ -124,8 +130,8 @@ while ($row = $resCounts->fetch_assoc()) {
   }
 }
 
-function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
-  $params = ['page' => $pageNum];
+function getPageUrl($pageNum, $statusFilter, $userIdFilter, $sort = 'desc') {
+  $params = ['page' => $pageNum, 'sort' => $sort];
   if ($statusFilter !== '') {
     $params['status'] = $statusFilter;
   }
@@ -134,21 +140,23 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
   }
   return '?' . http_build_query($params);
 }
-?>
 
+function maskMobile($mobile) {
+  if (empty($mobile)) return 'Not Provided';
+  $len = strlen($mobile);
+  if ($len < 4) return str_repeat('*', $len);
+  return substr($mobile, 0, 2) . str_repeat('*', $len - 4) . substr($mobile, -2);
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title>Orders</title>
-
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
   <link href="assets/dark_mode.css" rel="stylesheet">
   <script src="assets/dark_mode.js"></script>
-
-
   <style>
     body {
       background: #f1f5f9;
@@ -202,17 +210,35 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
       animation: pulse-glowing 2s infinite;
     }
   </style>
+  <link href="assets/layout.css" rel="stylesheet">
 </head>
-
 <body>
-
+    <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <h4 class="text-center text-white mb-4">Welcome Admin</h4>
+    <a href="dashboard.php"><i class="bi bi-speedometer2"></i> <span>Dashboard</span></a>
+    <a href="products.php"><i class="bi bi-box"></i> <span>Products</span></a>
+    <a href="categories.php"><i class="bi bi-tag"></i> <span>Categories</span></a>
+    <a href="coupons.php"><i class="bi bi-ticket-perforated"></i> <span>Coupons</span></a>
+    <a href="orders.php"><i class="bi bi-cart"></i> <span>Orders</span></a>
+    <a href="users.php"><i class="bi bi-people"></i> <span>Customers</span></a>
+    <a href="pincodes.php"><i class="bi bi-geo-alt"></i> <span>Pincodes</span></a>
+    <a href="reviews.php"><i class="bi bi-star"></i> <span>Reviews</span></a>
+    <a href="inquiries.php"><i class="bi bi-chat-right-text"></i> <span>Inquiries</span></a>
+    <a href="admin_profile.php"><i class="bi bi-person-circle"></i> <span>My Profile</span></a>
+    <a href="logout.php"><i class="bi bi-box-arrow-right"></i> <span>Logout</span></a>
+    <div class="sidebar-footer">
+      <span>Laddoo Store</span>
+    </div>
+  </div>
+  <!-- Main Content Wrapper -->
+  <div class="main" id="main">
   <div class="topbar position-relative">
-    
     <!-- Left side: Back Button + Admin Info -->
     <div class="d-flex align-items-center gap-3">
-      <a href="dashboard.php" class="btn btn-light">
-        <i class="bi bi-arrow-left"></i> Back
-      </a>
+      <button class="btn btn-light" onclick="toggleSidebar()">
+        <i class="bi bi-list"></i>
+      </button>
       <span class="text-muted small">
         <i class="bi bi-person-badge text-primary me-1"></i>
         Admin: <strong><?php echo htmlspecialchars(ucfirst($_SESSION['admin'])); ?></strong>
@@ -222,10 +248,8 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
         </span>
       </span>
     </div>
-
     <!-- Center: Title -->
     <h5 class="mb-0 position-absolute start-50 translate-middle-x">Orders Management</h5>
-
     <!-- Right side: Dark Mode + Clock -->
     <div class="d-flex align-items-center gap-3">
       <div class="dark-toggle-wrap">
@@ -235,21 +259,17 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
         </div>
         <i class="bi bi-moon-stars"></i>
       </div>
-      
       <span class="fw-semibold text-muted border-start ps-3 d-none d-md-inline-block" id="topbarClock" style="font-size: 14px;">
         <i class="bi bi-clock me-1 text-primary"></i> --:--:-- --
       </span>
     </div>
-
   </div>
-
   <div class="container mt-4">
-
     <?php if ($filterActive) { ?>
       <div class="alert alert-info d-flex justify-content-between align-items-center mb-3">
         <div>
           <i class="bi bi-funnel-fill me-2"></i>
-          Active Filters: 
+          Active Filters:
           <?php if ($userIdFilter > 0) { ?>
             User: <strong><?php echo htmlspecialchars($filteredUserName ?: 'ID #'.$userIdFilter); ?></strong>
           <?php } ?>
@@ -261,10 +281,8 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
         <a href="orders.php" class="btn btn-sm btn-outline-info text-dark">Clear All Filters</a>
       </div>
     <?php } ?>
-
     <!-- Interactive Status Metrics Cards Row -->
     <div class="row g-3 mb-4">
-      
       <!-- Total Orders Card -->
       <div class="col-6 col-md-2">
         <a href="?status=<?php echo $userIdFilter > 0 ? '&user_id='.$userIdFilter : ''; ?>" class="text-decoration-none">
@@ -274,7 +292,6 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
           </div>
         </a>
       </div>
-
       <!-- Pending Card -->
       <div class="col-6 col-md-2">
         <a href="?status=Pending<?php echo $userIdFilter > 0 ? '&user_id='.$userIdFilter : ''; ?>" class="text-decoration-none">
@@ -284,7 +301,6 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
           </div>
         </a>
       </div>
-
       <!-- Shipped Card -->
       <div class="col-6 col-md-2">
         <a href="?status=Shipped<?php echo $userIdFilter > 0 ? '&user_id='.$userIdFilter : ''; ?>" class="text-decoration-none">
@@ -294,7 +310,6 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
           </div>
         </a>
       </div>
-
       <!-- Delivered Card -->
       <div class="col-6 col-md-2">
         <a href="?status=Delivered<?php echo $userIdFilter > 0 ? '&user_id='.$userIdFilter : ''; ?>" class="text-decoration-none">
@@ -304,7 +319,6 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
           </div>
         </a>
       </div>
-
       <!-- Cancelled Card -->
       <div class="col-6 col-md-2">
         <a href="?status=Cancelled<?php echo $userIdFilter > 0 ? '&user_id='.$userIdFilter : ''; ?>" class="text-decoration-none">
@@ -314,7 +328,6 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
           </div>
         </a>
       </div>
-
       <!-- Returned Card -->
       <div class="col-6 col-md-2">
         <a href="?status=Returned<?php echo $userIdFilter > 0 ? '&user_id='.$userIdFilter : ''; ?>" class="text-decoration-none">
@@ -324,20 +337,19 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
           </div>
         </a>
       </div>
-
     </div>
-
     <div class="card">
       <div class="card-body">
-
         <h6 class="mb-3">All Orders</h6>
-
         <div class="table-responsive">
           <table class="table table-hover align-middle">
-
             <thead>
               <tr>
-                <th>S.no.</th>
+                <th>
+                  <a href="<?php echo getPageUrl($page, $statusFilter, $userIdFilter, $sort === 'asc' ? 'desc' : 'asc'); ?>" class="text-reset text-decoration-none">
+                    S.no. <i class="bi bi-sort-numeric-<?php echo ($sort === 'asc') ? 'down' : 'up-alt'; ?>"></i>
+                  </a>
+                </th>
                 <th>User</th>
                 <th>Products</th>
                 <th>Address</th> <!-- NEW -->
@@ -348,21 +360,16 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
                 <th>Action</th>
               </tr>
             </thead>
-
             <tbody>
-
-              <?php $i = 1;
+              <?php $i = ($page - 1) * $limit + 1;
               while ($row = $result->fetch_assoc()) { ?>
-
                 <tr>
                   <td><?= $i++; ?></td>
-
                   <!-- USER -->
                   <td>
                     <i class="bi bi-person-circle"></i>
                     <?= htmlspecialchars($row['name'] ?? 'Guest'); ?>
                   </td>
-
                   <!-- PRODUCTS -->
                   <td>
                     <?php
@@ -381,7 +388,6 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
                     }
                     ?>
                   </td>
-
                   <!-- ADDRESS (NEW) -->
                   <td>
                     <?php
@@ -396,16 +402,27 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
                       echo "<div><strong>" . htmlspecialchars($a['name']) . "</strong></div>";
                       echo "<div>" . htmlspecialchars($a['address']) . "</div>";
                       echo "<div>" . htmlspecialchars($a['city'] . " - " . $a['pincode']) . "</div>";
-                      echo "<div>" . htmlspecialchars($a['mobile']) . "</div>";
+                      ?>
+                      <div class="small d-flex align-items-center justify-content-between gap-1 contact-hide-reveal" style="max-width: 140px;">
+                        <span>
+                          <span class="contact-value" data-raw="<?php echo htmlspecialchars($a['mobile']); ?>" data-masked="<?php echo htmlspecialchars(maskMobile($a['mobile'])); ?>">
+                            <?php echo htmlspecialchars(maskMobile($a['mobile'])); ?>
+                          </span>
+                        </span>
+                        <?php if (!empty($a['mobile'])) { ?>
+                          <button class="btn btn-link p-0 text-muted toggle-contact-btn" style="font-size: 11px; text-decoration: none;" onclick="toggleContact(this)">
+                            <i class="bi bi-eye-slash"></i>
+                          </button>
+                        <?php } ?>
+                      </div>
+                      <?php
                     } else {
                       echo "<span class='text-muted'>No Address</span>";
                     }
                     ?>
                   </td>
-
                   <!-- TOTAL -->
                   <td><strong>₹<?= htmlspecialchars($row['total_amount']); ?></strong></td>
-
                   <!-- PAYMENT -->
                   <td>
                     <span class="badge bg-info mb-1"><?= htmlspecialchars($row['payment_method']); ?></span><br>
@@ -414,115 +431,91 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
                       <option value="Paid" <?php echo trim($row['payment_status']) === 'Paid' ? 'selected' : ''; ?>>Paid</option>
                     </select>
                   </td>
-
                   <!-- STATUS -->
                   <td>
                     <?php
                     $currStatus = trim($row['order_status']);
-                    if ($currStatus === 'Cancelled') {
+                    $currPayment = trim($row['payment_status']);
+
+                    if (strcasecmp($currStatus, 'Cancelled') === 0) {
                       echo '<span class="badge bg-danger">Cancelled</span>';
-                    } elseif ($currStatus === 'Returned') {
+                    } elseif (strcasecmp($currStatus, 'Returned') === 0) {
                       echo '<span class="badge bg-dark" style="background-color: #fd7e14 !important;">Returned</span>';
-                    } elseif ($currStatus === 'Delivered') {
+                    } elseif (strcasecmp($currStatus, 'Delivered') === 0) {
                       echo '<span class="badge bg-success">Delivered</span>';
+                    } elseif (strcasecmp($currPayment, 'Paid') === 0) {
+                      echo '<span class="badge bg-info">' . htmlspecialchars($currStatus) . '</span>';
                     } else {
                       $statuses = ['Pending', 'Confirmed', 'Shipped', 'Delivered'];
                     ?>
                       <select class="form-select form-select-sm status-change" data-id="<?= $row['order_id']; ?>">
                         <?php
                         foreach ($statuses as $s) {
-                          $selected = ($currStatus == $s) ? 'selected' : '';
+                          $selected = (strcasecmp($currStatus, $s) === 0) ? 'selected' : '';
                           echo "<option $selected>$s</option>";
                         }
                         ?>
                       </select>
                     <?php } ?>
-
-                    <?php if ($currStatus === 'Shipped' || $currStatus === 'Delivered') { ?>
-                      <div class="mt-2">
-                        <button class="btn btn-xs btn-outline-primary edit-shipping-btn" style="font-size: 11px; padding: 2px 6px;" 
-                                data-id="<?= $row['order_id']; ?>" 
-                                data-courier="<?= htmlspecialchars($row['courier_name'] ?? ''); ?>" 
-                                data-tracking="<?= htmlspecialchars($row['tracking_id'] ?? ''); ?>" 
-                                data-url="<?= htmlspecialchars($row['tracking_url'] ?? ''); ?>">
-                          <i class="bi bi-truck"></i> Shipping Info
-                        </button>
-                      </div>
-                    <?php } ?>
                   </td>
-
                   <!-- DATE -->
                   <td><?= date("d M Y", strtotime($row['order_date'])); ?></td>
-
                   <!-- ACTION -->
                   <td>
                     <button class="btn btn-sm btn-danger delete-btn" data-id="<?= $row['order_id']; ?>">
                       <i class="bi bi-trash"></i>
                     </button>
                   </td>
-
                 </tr>
-
               <?php } ?>
-
             </tbody>
-
           </table>
         </div>
-
         <!-- Pagination Controls -->
         <?php if ($totalPages > 1) { ?>
           <nav class="mt-3">
             <ul class="pagination justify-content-center">
               <li class="page-item <?php echo $page <= 1 ? 'disabled' : ''; ?>">
-                <a class="page-link" href="<?php echo getPageUrl($page - 1, $statusFilter, $userIdFilter); ?>">Previous</a>
+                <a class="page-link" href="<?php echo getPageUrl($page - 1, $statusFilter, $userIdFilter, $sort); ?>">Previous</a>
               </li>
               <?php for ($p = 1; $p <= $totalPages; $p++) { ?>
                 <li class="page-item <?php echo $page == $p ? 'active' : ''; ?>">
-                  <a class="page-link" href="<?php echo getPageUrl($p, $statusFilter, $userIdFilter); ?>"><?php echo $p; ?></a>
+                  <a class="page-link" href="<?php echo getPageUrl($p, $statusFilter, $userIdFilter, $sort); ?>"><?php echo $p; ?></a>
                 </li>
               <?php } ?>
               <li class="page-item <?php echo $page >= $totalPages ? 'disabled' : ''; ?>">
-                <a class="page-link" href="<?php echo getPageUrl($page + 1, $statusFilter, $userIdFilter); ?>">Next</a>
+                <a class="page-link" href="<?php echo getPageUrl($page + 1, $statusFilter, $userIdFilter, $sort); ?>">Next</a>
               </li>
             </ul>
           </nav>
         <?php } ?>
-
       </div>
     </div>
-
   </div>
-
+  </div>
   <!-- JS -->
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-
   <script>
     // UPDATE STATUS
     $('.status-change').change(function() {
       let id = $(this).data('id');
       let status = $(this).val();
 
-      if (status === 'Shipped') {
-        // Trigger shipping modal automatically
-        $('#ship_order_id').val(id);
-        $('#ship_courier').val('');
-        $('#ship_tracking_id').val('');
-        $('#ship_tracking_url').val('');
-        $('#ship_tracking_url').prop('readonly', false);
-        $('#shippingModal').data('pendingStatus', 'Shipped');
-        
-        const modal = new bootstrap.Modal(document.getElementById('shippingModal'));
-        modal.show();
-      } else {
-        $.post('update_order.php', {
-          order_id: id,
-          status: status
-        }, function() {
-          alert('Status Updated');
+      $.post('update_order.php', {
+        order_id: id,
+        status: status
+      })
+      .done(function(res) {
+        if (res.trim() === 'ok') {
+          alert('Status Updated Successfully');
           location.reload();
-        });
-      }
+        } else {
+          alert('Error: ' + res);
+        }
+      })
+      .fail(function(xhr) {
+        alert('Failed to update status. Server error: ' + (xhr.responseText || xhr.statusText));
+      });
     });
 
     // UPDATE PAYMENT STATUS
@@ -533,12 +526,17 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
       $.post('update_payment_status.php', {
         order_id: id,
         status: status
-      }, function(res) {
-        if (res === 'ok') {
-          alert('Payment Status Updated');
+      })
+      .done(function(res) {
+        if (res.trim() === 'ok') {
+          alert('Payment Status Updated Successfully');
+          location.reload();
         } else {
-          alert('Failed to update payment status');
+          alert('Error: ' + res);
         }
+      })
+      .fail(function(xhr) {
+        alert('Failed to update payment status. Server error: ' + (xhr.responseText || xhr.statusText));
       });
     });
 
@@ -549,100 +547,18 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
 
         $.post('delete_order.php', {
           id: id
-        }, function() {
-          location.reload();
+        })
+        .done(function(res) {
+          if (res.trim() === 'ok') {
+            location.reload();
+          } else {
+            alert('Error deleting order: ' + res);
+          }
+        })
+        .fail(function(xhr) {
+          alert('Failed to delete order. Server error: ' + (xhr.responseText || xhr.statusText));
         });
       }
-    });
-
-    // OPEN SHIPPING MODAL MANUALLY
-    $('.edit-shipping-btn').click(function() {
-      let id = $(this).data('id');
-      let courier = $(this).data('courier');
-      let tracking = $(this).data('tracking');
-      let url = $(this).data('url');
-
-      $('#ship_order_id').val(id);
-      $('#ship_courier').val(courier);
-      $('#ship_tracking_id').val(tracking);
-      $('#ship_tracking_url').val(url);
-      $('#shippingModal').removeData('pendingStatus'); // clear if any
-
-      autoGenerateTrackingUrl();
-
-      const modal = new bootstrap.Modal(document.getElementById('shippingModal'));
-      modal.show();
-    });
-
-    // TRACKING LINK AUTO-GENERATOR HELPERS
-    function autoGenerateTrackingUrl() {
-      const courier = $('#ship_courier').val();
-      const awb = $('#ship_tracking_id').val().trim();
-      const urlInput = $('#ship_tracking_url');
-
-      if (!awb) {
-        urlInput.val('');
-        return;
-      }
-
-      if (courier === 'Delhivery') {
-        urlInput.val('https://www.delhivery.com/track/package/' + awb);
-        urlInput.prop('readonly', true);
-      } else if (courier === 'Blue Dart') {
-        urlInput.val('https://www.bluedart.com/tracking?awb=' + awb);
-        urlInput.prop('readonly', true);
-      } else if (courier === 'DTDC') {
-        urlInput.val('https://www.dtdc.in/tracking/tracking_results.asp?ctAvbNo=' + awb);
-        urlInput.prop('readonly', true);
-      } else if (courier === 'Speed Post') {
-        urlInput.val('https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/tracksp.aspx?trackId=' + awb);
-        urlInput.prop('readonly', true);
-      } else if (courier === 'Shiprocket') {
-        urlInput.val('https://shiprocket.co/tracking/' + awb);
-        urlInput.prop('readonly', true);
-      } else if (courier === 'Other') {
-        urlInput.prop('readonly', false);
-      } else {
-        urlInput.val('');
-        urlInput.prop('readonly', false);
-      }
-    }
-
-    $('#ship_courier, #ship_tracking_id').on('input change', autoGenerateTrackingUrl);
-
-    // SUBMIT SHIPPING FORM
-    $(document).on('submit', '#shippingForm', function(e) {
-      e.preventDefault();
-      let orderId = $('#ship_order_id').val();
-      let courier = $('#ship_courier').val();
-      let tracking = $('#ship_tracking_id').val();
-      let url = $('#ship_tracking_url').val();
-      let pendingStatus = $('#shippingModal').data('pendingStatus');
-
-      $.post('update_shipping.php', {
-        order_id: orderId,
-        courier_name: courier,
-        tracking_id: tracking,
-        tracking_url: url
-      }, function(res) {
-        if (res.success) {
-          if (pendingStatus) {
-            // Update order status now
-            $.post('update_order.php', {
-              order_id: orderId,
-              status: pendingStatus
-            }, function() {
-              alert('Order status updated to Shipped and Tracking details saved.');
-              location.reload();
-            });
-          } else {
-            alert('Shipping details updated successfully.');
-            location.reload();
-          }
-        } else {
-          alert(res.message || 'Failed to update shipping details');
-        }
-      });
     });
 
     // Dark mode toggle (applies site-wide via localStorage — see assets/dark-mode.js)
@@ -668,52 +584,33 @@ function getPageUrl($pageNum, $statusFilter, $userIdFilter) {
     }
     setInterval(updateClock, 1000);
     updateClock();
+
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("collapsed");
+      document.getElementById("main").classList.toggle("collapsed");
+    }
+
+    function toggleContact(btn) {
+      const container = btn.closest('.contact-hide-reveal');
+      const valueSpan = container.querySelector('.contact-value');
+      const icon = btn.querySelector('i');
+      
+      if (icon.classList.contains('bi-eye-slash')) {
+        // Reveal: Show raw value
+        valueSpan.innerText = valueSpan.getAttribute('data-raw');
+        icon.classList.remove('bi-eye-slash');
+        icon.classList.add('bi-eye');
+        btn.classList.remove('text-muted');
+        btn.classList.add('text-primary');
+      } else {
+        // Hide: Show masked value
+        valueSpan.innerText = valueSpan.getAttribute('data-masked');
+        icon.classList.remove('bi-eye');
+        icon.classList.add('bi-eye-slash');
+        btn.classList.remove('text-primary');
+        btn.classList.add('text-muted');
+      }
+    }
   </script>
-
-  <!-- Shipping Info Modal -->
-  <div class="modal fade" id="shippingModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-        <form id="shippingForm">
-          <div class="modal-header">
-            <h5 class="modal-title">Update Shipping Details</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-          </div>
-          <div class="modal-body">
-            <input type="hidden" name="order_id" id="ship_order_id">
-            
-            <div class="mb-3">
-              <label for="ship_courier" class="form-label">Courier Partner</label>
-              <select name="courier_name" id="ship_courier" class="form-select" required>
-                <option value="">-- Select Courier --</option>
-                <option value="Delhivery">Delhivery</option>
-                <option value="Blue Dart">Blue Dart</option>
-                <option value="DTDC">DTDC</option>
-                <option value="Speed Post">Speed Post</option>
-                <option value="Shiprocket">Shiprocket</option>
-                <option value="Other">Other (Custom Tracking URL)</option>
-              </select>
-            </div>
-
-            <div class="mb-3">
-              <label for="ship_tracking_id" class="form-label">Tracking Number (AWB)</label>
-              <input type="text" name="tracking_id" id="ship_tracking_id" class="form-control" placeholder="Enter tracking AWB number" required>
-            </div>
-
-            <div class="mb-3">
-              <label for="ship_tracking_url" class="form-label">Tracking URL</label>
-              <input type="url" name="tracking_url" id="ship_tracking_url" class="form-control" placeholder="Auto-generated or custom URL">
-              <div class="form-text text-muted" id="url_hint">Selecting a courier will auto-generate the tracking link.</div>
-            </div>
-          </div>
-          <div class="modal-footer">
-            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="submit" class="btn btn-primary">Save Details</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
-
 </body>
 </html>

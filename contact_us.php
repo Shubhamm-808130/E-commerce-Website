@@ -26,15 +26,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Contact Us - Laddoo</title>
-  
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/footer.css?v=<?php echo time(); ?>">
-  
   <style>
     body {
       font-family: 'Poppins', sans-serif;
@@ -148,35 +145,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
   </style>
 </head>
-
 <body>
-
   <?php include("includes/header.php"); ?>
-
   <div class="container contact-container">
     <div class="contact-card">
       <h2 class="contact-title">Contact Us</h2>
       <div class="contact-subtitle">Get in Touch with Laddoo Homemaid</div>
-
       <?php if ($successMsg !== "") { ?>
         <div class="alert alert-success alert-dismissible fade show" role="alert">
           <i class="bi bi-check-circle-fill me-2"></i> <?php echo htmlspecialchars($successMsg); ?>
           <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
       <?php } ?>
-
       <?php if ($errorMsg !== "") { ?>
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
           <i class="bi bi-exclamation-triangle-fill me-2"></i> <?php echo htmlspecialchars($errorMsg); ?>
           <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
       <?php } ?>
-
       <div class="contact-grid">
         <!-- Contact Info Column -->
         <div>
           <h4 class="fw-bold mb-4 text-dark">Office Details</h4>
-          
           <div class="info-item">
             <div class="info-icon"><i class="bi bi-geo-alt-fill"></i></div>
             <div class="info-details">
@@ -186,7 +176,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                  Uttar Pradesh, India</p>
             </div>
           </div>
-
           <div class="info-item">
             <div class="info-icon"><i class="bi bi-telephone-fill"></i></div>
             <div class="info-details">
@@ -195,7 +184,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                  Customer Care: +91 84179 70034</p>
             </div>
           </div>
-
           <div class="info-item">
             <div class="info-icon"><i class="bi bi-envelope-fill"></i></div>
             <div class="info-details">
@@ -204,7 +192,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
           </div>
         </div>
-
         <!-- Contact Form Column -->
         <div>
           <h4 class="fw-bold mb-4 text-dark">Send Inquiry</h4>
@@ -213,32 +200,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               <label class="form-label">Full Name</label>
               <input type="text" name="name" class="form-control" required placeholder="Enter your full name">
             </div>
-
             <div class="mb-3">
               <label class="form-label">Email Address (Optional)</label>
               <input type="email" name="email" class="form-control" placeholder="Enter your email address">
             </div>
-
             <div class="mb-3">
               <label class="form-label">Mobile Number</label>
               <input type="text" name="mobile" class="form-control" required maxlength="10" pattern="\d{10}" placeholder="Enter 10-digit mobile number">
             </div>
-
             <div class="mb-3">
               <label class="form-label">Your Message</label>
               <textarea name="message" class="form-control" rows="4" required placeholder="Describe your inquiry or order details..."></textarea>
             </div>
-
             <button type="submit" class="submit-btn w-100">Send Message</button>
           </form>
         </div>
       </div>
-
     </div>
   </div>
-
   <?php include("includes/footer.php"); ?>
-
 </body>
-
 </html>

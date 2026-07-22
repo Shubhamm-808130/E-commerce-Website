@@ -10,7 +10,7 @@ $simulated_link = "";
 
 if (isset($_POST['request_reset'])) {
   $email = trim($_POST['email']);
-  
+
   if (empty($email)) {
     $error_msg = "Please enter your email address.";
   } else {
@@ -19,38 +19,31 @@ if (isset($_POST['request_reset'])) {
     $stmt->bind_param("s", $email);
     $stmt->execute();
     $result = $stmt->get_result();
-    
+
     if ($result->num_rows == 0) {
       $error_msg = "No account found with this email address.";
     } else {
       $user_data = $result->fetch_assoc();
       $user_id = $user_data['id'];
-      
-      // Generate secure token
-      $token = bin2hex(random_bytes(32));
-      
+
+      // Generate 6-digit OTP
+      $otp = (string) mt_rand(100000, 999999);
+
       // Update user record with timezone-safe database expiry (15 minutes from now)
       $update_stmt = $conn->prepare("UPDATE users SET reset_token = ?, reset_token_expire = DATE_ADD(NOW(), INTERVAL 15 MINUTE) WHERE id = ?");
-      $update_stmt->bind_param("si", $token, $user_id);
-      
+      $update_stmt->bind_param("si", $otp, $user_id);
+
       if ($update_stmt->execute()) {
-        $reset_link = "reset_password.php?token=" . $token;
-        
-        // Attempt to send email (in case mail server is configured)
-        $to = $email;
-        $subject = "Password Reset Request - Laddoo";
-        $message = "Hello " . htmlspecialchars($user_data['name']) . ",\n\n";
-        $message .= "We received a request to reset your password. Click the link below to set a new password:\n";
-        $message .= "http://localhost/Laddoo/" . $reset_link . "\n\n";
-        $message .= "This link will expire in 15 minutes.\n\n";
-        $message .= "If you did not request this, please ignore this email.\n\n";
-        $message .= "Warm regards,\nLaddoo Home Made Team";
-        $headers = "From: office@laddoohomemaid.com\r\nReply-To: office@laddoohomemaid.com";
-        
-        @mail($to, $subject, $message, $headers);
-        
-        $success_msg = "A password reset link has been generated.";
-        $simulated_link = $reset_link;
+        require_once __DIR__ . '/includes/email_helper.php';
+
+        if (sendOTPEmail($email, $user_data['name'], $otp)) {
+          echo "<script>window.location.href='reset_password.php?email=" . urlencode($email) . "&status=sent';</script>";
+          exit();
+        } else {
+          // If mail send fails, log OTP and allow simulated entry for local testing if needed
+          $error_msg = "Could not send verification email. Please check your SMTP mail configuration.";
+          $simulated_link = "reset_password.php?email=" . urlencode($email) . "&otp=" . $otp;
+        }
       } else {
         $error_msg = "Something went wrong. Please try again later.";
       }
@@ -60,13 +53,11 @@ if (isset($_POST['request_reset'])) {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title>Forgot Password - Laddoo</title>
   <link rel="stylesheet" href="assets/css/footer.css">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  
   <style>
     body {
       font-family: 'Poppins', sans-serif;
@@ -203,51 +194,41 @@ if (isset($_POST['request_reset'])) {
     }
   </style>
 </head>
-
 <body>
-
   <div class="recovery-container">
     <div class="recovery-card">
       <h3 class="recovery-title">Account Recovery</h3>
       <p class="recovery-subtitle">Enter your registered email address and we'll help you reset your password.</p>
-
       <?php if (!empty($error_msg)): ?>
         <div class="alert alert-danger">
           ⚠️ <?php echo htmlspecialchars($error_msg); ?>
         </div>
       <?php endif; ?>
-
       <?php if (!empty($success_msg)): ?>
         <div class="alert alert-success">
           ✅ <?php echo htmlspecialchars($success_msg); ?>
         </div>
       <?php endif; ?>
-
-      <?php if (empty($success_msg)): ?>
+       <?php if (empty($success_msg)): ?>
         <form method="post" action="forgot_password.php">
           <div class="form-group">
             <input type="email" name="email" class="form-control-custom" placeholder="you@example.com" required value="<?php echo isset($_POST['email']) ? htmlspecialchars($_POST['email']) : ''; ?>">
           </div>
-          <button type="submit" name="request_reset" class="btn-recovery">Send Reset Link</button>
+          <button type="submit" name="request_reset" class="btn-recovery">Send OTP Code</button>
         </form>
       <?php endif; ?>
-
       <?php if (!empty($simulated_link)): ?>
         <div class="simulation-box">
           <strong>🛠️ Local Simulation Mode:</strong><br>
-          We detected that you are running in a local environment. You can use the generated link below to reset the password immediately:
+          We detected that SMTP email could not send. You can use this simulated link to enter the OTP code and reset the password:
           <div style="margin-top:12px; word-break: break-all;">
-            <a href="<?php echo htmlspecialchars($simulated_link); ?>">Click here to Reset Password</a>
+            <a href="<?php echo htmlspecialchars($simulated_link); ?>">Verify OTP & Reset Password</a>
           </div>
         </div>
       <?php endif; ?>
-
       <a href="Myproject.php" class="back-to-home">← Back to Home / Login</a>
     </div>
   </div>
-
   <?php include("includes/footer.php"); ?>
-
 </body>
-
 </html>

@@ -19,6 +19,32 @@ if ($code === '') {
   exit;
 }
 
+// Check if this coupon code belongs to the user-specific promo spin pool
+$checkPromo = $conn->prepare("SELECT * FROM user_coupons WHERE coupon_code = ? LIMIT 1");
+$checkPromo->bind_param("s", $code);
+$checkPromo->execute();
+$promoRes = $checkPromo->get_result();
+
+if ($promoRes->num_rows > 0) {
+    if (!isset($_SESSION['user_id'])) {
+        echo json_encode(['status' => 'error', 'message' => 'Please log in to use this coupon.']);
+        exit;
+    }
+
+    $user_id = (int)$_SESSION['user_id'];
+
+    // Check if the current logged-in user owns this active promo coupon
+    $userPromo = $conn->prepare("SELECT * FROM user_coupons WHERE coupon_code = ? AND user_id = ? AND is_used = 0 AND expires_at > NOW() LIMIT 1");
+    $userPromo->bind_param("si", $code, $user_id);
+    $userPromo->execute();
+    $userPromoRes = $userPromo->get_result();
+
+    if ($userPromoRes->num_rows === 0) {
+        echo json_encode(['status' => 'error', 'message' => 'This coupon has expired or is invalid for your account.']);
+        exit;
+    }
+}
+
 $stmt = $conn->prepare("SELECT * FROM coupons WHERE code = ? AND status = 1 LIMIT 1");
 $stmt->bind_param("s", $code);
 $stmt->execute();
@@ -26,22 +52,22 @@ $res = $stmt->get_result();
 
 if ($res->num_rows > 0) {
   $coupon = $res->fetch_assoc();
-  
+
   // Check expiry
   if ($coupon['expiry_date'] !== null && strtotime($coupon['expiry_date']) < strtotime(date('Y-m-d'))) {
     echo json_encode(['status' => 'error', 'message' => 'This coupon has expired.']);
     exit;
   }
-  
+
   // Check min order amount
   if ($subtotal < (float)$coupon['min_order_amount']) {
     echo json_encode([
-      'status' => 'error', 
+      'status' => 'error',
       'message' => 'Minimum order amount to use this coupon is ₹' . number_format($coupon['min_order_amount'], 2) . '.'
     ]);
     exit;
   }
-  
+
   // Calculate discount
   $discount_amount = 0.0;
   if ($coupon['type'] === 'percentage') {
@@ -50,12 +76,12 @@ if ($res->num_rows > 0) {
     // Flat
     $discount_amount = (float)$coupon['discount'];
   }
-  
+
   // Cap discount at subtotal
   if ($discount_amount > $subtotal) {
     $discount_amount = $subtotal;
   }
-  
+
   // Save to session
   $_SESSION['coupon'] = [
     'code' => $coupon['code'],
@@ -64,7 +90,7 @@ if ($res->num_rows > 0) {
     'discount_amount' => $discount_amount,
     'min_order_amount' => (float)$coupon['min_order_amount']
   ];
-  
+
   echo json_encode([
     'status' => 'success',
     'code' => $coupon['code'],

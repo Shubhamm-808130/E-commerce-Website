@@ -2,39 +2,80 @@
 require_once __DIR__ . '/config/db.php';
 include_once __DIR__ . '/config/session.php';
 
-if (isset($_POST['register'])) {
+// Dynamic database schema adjustment for registration verification
+$hasVerifiedCol = $conn->query("SHOW COLUMNS FROM users LIKE 'is_verified'");
+if ($hasVerifiedCol && $hasVerifiedCol->num_rows === 0) {
+  $conn->query("ALTER TABLE users ADD COLUMN is_verified TINYINT(1) DEFAULT 1");
+  $conn->query("ALTER TABLE users ADD COLUMN verification_otp VARCHAR(6) DEFAULT NULL");
+} else {
+  // Safe fallback: Auto-verify any existing accounts that don't have a pending activation OTP
+  $conn->query("UPDATE users SET is_verified = 1 WHERE is_verified = 0 AND verification_otp IS NULL");
+}
 
-  $name = $_POST['name'];
-  $email = $_POST['email'];
-  $mobile = $_POST['mobile'];
+if (isset($_POST['register'])) {
+  $name = trim($_POST['name']);
+  $email = trim($_POST['email']);
+  $mobile = trim($_POST['mobile']);
   $password = password_hash($_POST['password'], PASSWORD_DEFAULT);
 
+  // Check if deleted_at exists in users table to prevent crash on unmigrated DB
+  $hasDeletedAt = false;
+  $checkCol = $conn->query("SHOW COLUMNS FROM users LIKE 'deleted_at'");
+  if ($checkCol && $checkCol->num_rows > 0) {
+    $hasDeletedAt = true;
+  }
+
   // Check email already exists
-  $stmt = $conn->prepare("SELECT id FROM users WHERE email=?");
+  if ($hasDeletedAt) {
+    $stmt = $conn->prepare("SELECT id, is_verified FROM users WHERE email=? AND deleted_at IS NULL");
+  } else {
+    $stmt = $conn->prepare("SELECT id, is_verified FROM users WHERE email=?");
+  }
   $stmt->bind_param("s", $email);
   $stmt->execute();
   $result = $stmt->get_result();
 
   if ($result->num_rows > 0) {
+    $existingUser = $result->fetch_assoc();
+    if ((int)$existingUser['is_verified'] === 1) {
+      echo "<script>alert('Email already registered');</script>";
+    } else {
+      // User registered before but is still unverified.
+      // Regenerate OTP and redirect to verification.
+      $otp = (string) mt_rand(100000, 999999);
+      $upd = $conn->prepare("UPDATE users SET name=?, mobile=?, password=?, verification_otp=? WHERE id=?");
+      $upd->bind_param("ssssi", $name, $mobile, $password, $otp, $existingUser['id']);
 
-    echo "<script>alert('Email already registered');</script>";
+      if ($upd->execute()) {
+        require_once __DIR__ . '/includes/email_helper.php';
+
+        if (sendRegistrationOTPEmail($email, $name, $otp)) {
+          echo "<script>window.location.href='verify_register.php?email=" . urlencode($email) . "&status=sent';</script>";
+          exit();
+        } else {
+          $simulated_link = "verify_register.php?email=" . urlencode($email) . "&otp=" . $otp;
+          echo "<script>alert('SMTP failed. Redirecting to local verification simulation.'); window.location.href='" . $simulated_link . "';</script>";
+          exit();
+        }
+      }
+    }
   } else {
-
-    $stmt = $conn->prepare("INSERT INTO users(name,email,mobile,password) VALUES(?,?,?,?)");
-    $stmt->bind_param("ssss", $name, $email, $mobile, $password);
+    // Brand new user registration
+    $otp = (string) mt_rand(100000, 999999);
+    $stmt = $conn->prepare("INSERT INTO users(name, email, mobile, password, is_verified, verification_otp) VALUES(?,?,?,?,0,?)");
+    $stmt->bind_param("sssss", $name, $email, $mobile, $password, $otp);
 
     if ($stmt->execute()) {
+      require_once __DIR__ . '/includes/email_helper.php';
 
-      // 👉 Get inserted user ID
-      $user_id = $stmt->insert_id;
-
-      // 👉 AUTO LOGIN
-      $_SESSION['user_id'] = $user_id;
-      $_SESSION['user_name'] = $name;
-
-      // 👉 Redirect to HOME PAGE
-      header("Location: Myproject.php");
-      exit();
+      if (sendRegistrationOTPEmail($email, $name, $otp)) {
+        echo "<script>window.location.href='verify_register.php?email=" . urlencode($email) . "&status=sent';</script>";
+        exit();
+      } else {
+        $simulated_link = "verify_register.php?email=" . urlencode($email) . "&otp=" . $otp;
+        echo "<script>alert('SMTP failed. Redirecting to local verification simulation.'); window.location.href='" . $simulated_link . "';</script>";
+        exit();
+      }
     } else {
       echo "Error: " . $conn->error;
     }
@@ -43,14 +84,11 @@ if (isset($_POST['register'])) {
 ?>
 <!DOCTYPE html>
 <html>
-
 <head>
   <title>User Register</title>
   <link rel="stylesheet" href="assets/css/bootstrap.min.css">
 </head>
-
 <body class="bg-light">
-
   <div class="container mt-5">
     <div class="row justify-content-center">
       <div class="col-md-5">
@@ -62,10 +100,8 @@ if (isset($_POST['register'])) {
             <form method="post">
               <input class="form-control mb-3" name="name" placeholder="Full Name" required>
               <input class="form-control mb-3" type="email" name="email" placeholder="Email" required>
-
               <!-- FIXED -->
               <input class="form-control mb-3" name="mobile" type="text" placeholder="Mobile Number" required>
-
               <input class="form-control mb-3" type="password" name="password" placeholder="Password" required>
               <button class="btn btn-primary w-100" name="register">Register</button>
             </form>
@@ -77,7 +113,5 @@ if (isset($_POST['register'])) {
       </div>
     </div>
   </div>
-
 </body>
-
 </html>

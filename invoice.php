@@ -42,7 +42,7 @@ $address = $addrStmt->get_result()->fetch_assoc();
 
 // Fetch items
 $itemsStmt = $conn->prepare("
-  SELECT oi.*, p.name 
+  SELECT oi.*, p.name
   FROM order_items oi
   JOIN products p ON oi.product_id = p.id
   WHERE oi.order_id = ?
@@ -53,13 +53,11 @@ $items = $itemsStmt->get_result();
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title>Invoice - Order #<?php echo $order_id; ?></title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
-
   <style>
     body {
       background: #f8f9fa;
@@ -148,11 +146,8 @@ $items = $itemsStmt->get_result();
     }
   </style>
 </head>
-
 <body>
-
   <div class="container">
-    
     <!-- Print Actions -->
     <div class="print-actions mt-4">
       <button onclick="window.print()" class="btn btn-primary px-4 py-2 shadow-sm">
@@ -162,10 +157,8 @@ $items = $itemsStmt->get_result();
         <i class="bi bi-x-circle me-1"></i> Close Window
       </a>
     </div>
-
     <!-- Invoice Sheet -->
     <div class="invoice-card">
-      
       <!-- Top header -->
       <div class="invoice-header d-flex justify-content-between align-items-center flex-wrap g-3">
         <div>
@@ -177,7 +170,6 @@ $items = $itemsStmt->get_result();
           <span class="text-muted small">Invoice No: #INV-<?php echo str_pad($order_id, 6, "0", STR_PAD_LEFT); ?></span>
         </div>
       </div>
-
       <!-- Details row -->
       <div class="row mb-4 g-3">
         <div class="col-sm-6">
@@ -203,14 +195,13 @@ $items = $itemsStmt->get_result();
             <?php if (!empty($order['payment_date'])) { ?>
               <strong>Payment Date &amp; Time:</strong> <?php echo date('d M Y h:i A', strtotime($order['payment_date'])); ?><br>
             <?php } ?>
-            <strong>Order Status:</strong> 
+            <strong>Order Status:</strong>
             <span class="badge <?php echo strtolower($order['order_status']) === 'delivered' ? 'bg-success' : 'bg-secondary'; ?>">
               <?php echo htmlspecialchars($order['order_status']); ?>
             </span>
           </div>
         </div>
       </div>
-
       <!-- Items Table -->
       <div class="table-responsive mb-4">
         <table class="table align-middle">
@@ -230,7 +221,7 @@ $items = $itemsStmt->get_result();
               $idx = 1;
               while ($row = $items->fetch_assoc()) {
                 $lineTotal = $row['price'] * $row['quantity'];
-                
+
                 $multiplier = (float)($row['weight_multiplier'] ?? 1.00);
                 $weightKey = (string)$multiplier;
                 if ($multiplier == 1.0) $weightKey = '1';
@@ -254,13 +245,12 @@ $items = $itemsStmt->get_result();
           </tbody>
         </table>
       </div>
-
       <!-- Summary row -->
       <div class="row justify-content-end mt-4">
         <div class="col-sm-5">
           <table class="table table-sm table-borderless">
             <tbody>
-              <?php 
+              <?php
               $discount = (float)($order['discount_amount'] ?? 0.00);
               $grandTotal = (float)$order['total_amount'];
               $subtotalBeforeDiscount = $grandTotal + $discount;
@@ -287,16 +277,12 @@ $items = $itemsStmt->get_result();
           </table>
         </div>
       </div>
-
       <!-- Footer -->
       <div class="text-center mt-5 pt-4 border-top text-muted small">
         <p class="mb-0 fw-semibold">Thank you for your purchase from Laddoo Shop!</p>
         <p class="mb-0 small">If you have any questions about this invoice, please contact support.</p>
       </div>
-
     </div>
-
   </div>
-
 </body>
 </html>

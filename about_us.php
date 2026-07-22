@@ -4,15 +4,12 @@ include("config/db.php");
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>About Us - Laddoo</title>
-  
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/footer.css?v=<?php echo time(); ?>">
-  
   <style>
     body {
       font-family: 'Poppins', sans-serif;
@@ -100,24 +97,17 @@ include("config/db.php");
     }
   </style>
 </head>
-
 <body>
-
   <?php include("includes/header.php"); ?>
-
   <div class="container about-container">
     <div class="about-card">
       <h2 class="about-title">About Us</h2>
       <div class="about-subtitle">Pure Traditions, Crafted with Love</div>
-
       <div class="about-content">
         <p>Welcome to **Laddoo Homemaid**, where we revive the sweetness of traditional Indian heritage. Established in the holy city of Varanasi, our journey began with a simple yet powerful mission: to deliver authentic, completely pure, and preservative-free laddoos that remind you of the comforting taste of grandmother's kitchen.</p>
-        
         <p>In today's fast-paced world, finding pure sweets without chemicals, artificial coloring, or low-quality ingredients has become a challenge. That's why we at Laddoo Homemaid choose to do things the traditional way. Every single laddoo is prepared by skilled artisans under strict hygiene conditions, using only top-grade organic ingredients, pure desi ghee, premium dry fruits, and traditional hand-rolling techniques.</p>
-
         <p>We take pride in our strict selection of raw materials. From sorting dry fruits to sourcing pure cow ghee, we ensure that every box delivered to your doorstep is fresh, hygienic, and rich in nutrients. Whether it's for a festive celebration, a family gathering, or a healthy daily snack, we bring you sweetness that is as healthy as it is delicious.</p>
       </div>
-
       <div class="feature-grid">
         <div class="feature-box">
           <i class="bi bi-heart-fill"></i>
@@ -135,12 +125,8 @@ include("config/db.php");
           <p>Made exclusively with pure cow desi ghee and selected organic dry fruits.</p>
         </div>
       </div>
-
     </div>
   </div>
-
   <?php include("includes/footer.php"); ?>
-
 </body>
-
 </html>

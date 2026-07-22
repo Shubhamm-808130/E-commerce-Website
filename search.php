@@ -8,7 +8,7 @@ if ($q === '') {
   exit;
 }
 
-$stmt = $conn->prepare("SELECT id, name, price, offer_price, image FROM products WHERE name LIKE ? AND status = 1 ORDER BY name ASC LIMIT 8");
+$stmt = $conn->prepare("SELECT id, name, price, offer_price, image FROM products WHERE name LIKE ? AND status = 1 AND id NOT IN (84, 85, 86, 88, 98, 120) ORDER BY name ASC LIMIT 8");
 $search = "%" . $q . "%";
 $stmt->bind_param("s", $search);
 $stmt->execute();

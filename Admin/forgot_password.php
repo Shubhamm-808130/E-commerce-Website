@@ -26,7 +26,7 @@ $msgType = "info";
 
 // Always show this same message, whether or not the username exists -
 // this stops an attacker from using this form to discover valid admin usernames.
-$genericMsg = "If that account exists and has a recovery email set, a password reset link has been sent to it.";
+$genericMsg = "If that account exists and has a recovery email set, a password reset OTP has been sent to it.";
 
 if (isset($_POST['reset_request'])) {
   $username = trim($_POST['username']);
@@ -40,69 +40,51 @@ if (isset($_POST['reset_request'])) {
     $stmt->execute();
     $admin = $stmt->get_result()->fetch_assoc();
 
-    // Only generate/send a token if the account exists AND has an email on file.
-    // Either way, the response shown to the browser is identical (see $genericMsg above).
+    // Only generate/send an OTP if the account exists AND has an email on file.
     if ($admin && !empty($admin['email'])) {
-      $token = bin2hex(random_bytes(32));
-      $expiresAt = date("Y-m-d H:i:s", time() + 3600);
+      $otp = (string) mt_rand(100000, 999999);
+      $expiresAt = date("Y-m-d H:i:s", time() + 900); // 15 minutes
 
       $del = $conn->prepare("DELETE FROM admin_password_resets WHERE username=?");
       $del->bind_param("s", $username);
       $del->execute();
 
       $ins = $conn->prepare("INSERT INTO admin_password_resets (username, token, expires_at) VALUES (?,?,?)");
-      $ins->bind_param("sss", $username, $token, $expiresAt);
+      $ins->bind_param("sss", $username, $otp, $expiresAt);
       $ins->execute();
 
-      $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-      $host = $_SERVER['HTTP_HOST'];
-      $basePath = rtrim(dirname($_SERVER['PHP_SELF']), '/\\');
-      $resetLink = $protocol . '://' . $host . $basePath . '/reset_password.php?token=' . urlencode($token);
+      require_once __DIR__ . '/../includes/email_helper.php';
 
-      $emailBody = "Hello " . $username . ",\r\n\r\n"
-        . "A password reset was requested for your Laddoo Admin account.\r\n"
-        . "Click the link below to set a new password (valid for 1 hour):\r\n\r\n"
-        . $resetLink . "\r\n\r\n"
-        . "If you did not request this, you can safely ignore this email.";
+      if (sendOTPEmail($admin['email'], $username, $otp)) {
+        header("Location: reset_password.php?username=" . urlencode($username) . "&status=sent");
+        exit();
+      } else {
+        $msg = "Could not send verification email. Please check your SMTP configuration.";
+        $msgType = "danger";
+        $resetLink = "reset_password.php?username=" . urlencode($username) . "&otp=" . $otp;
 
-      // Attempt to actually email the link to the admin's registered address.
-      // NOTE: PHP's mail() needs a working SMTP/sendmail setup to actually deliver -
-      // XAMPP does not send real email out of the box. For production, use PHPMailer
-      // with real SMTP credentials (e.g. Gmail app password, SendGrid, Brevo, etc).
-      @mail($admin['email'], "Laddoo Admin - Password Reset", $emailBody);
-
-      // Also write the link to a local file so you can test this flow without real
-      // email working. This is a .php file (not .log) with a guard line at the top —
-      // if anyone requests it through the browser, PHP executes that line and exits
-      // immediately, so NOTHING is ever shown. This works regardless of .htaccess /
-      // Apache config. To actually read it, open the file directly in a text editor
-      // (Notepad, VS Code) on the server — never through the browser. Delete this
-      // file (and this logging block) before deploying live.
-      $logFile = __DIR__ . '/reset_link_debug.php';
-      if (!file_exists($logFile)) {
-        file_put_contents($logFile, "<?php http_response_code(403); exit('Access denied'); ?>" . PHP_EOL);
+        $logFile = __DIR__ . '/reset_link_debug.php';
+        if (!file_exists($logFile)) {
+          file_put_contents($logFile, "<?php http_response_code(403); exit('Access denied'); ?>" . PHP_EOL);
+        }
+        $logLine = date("Y-m-d H:i:s") . " | username={$username} | OTP={$otp}" . PHP_EOL;
+        file_put_contents($logFile, $logLine, FILE_APPEND | LOCK_EX);
       }
-      $logLine = date("Y-m-d H:i:s") . " | username={$username} | link={$resetLink}" . PHP_EOL;
-      file_put_contents($logFile, $logLine, FILE_APPEND | LOCK_EX);
+    } else {
+      $msg = $genericMsg;
+      $msgType = "success";
     }
-
-    $msg = $genericMsg;
-    $msgType = "success";
   }
 }
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <title>Forgot Password</title>
-
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="assets/dark_mode.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
-
   <style>
     body {
       font-family: 'Poppins', sans-serif;
@@ -196,27 +178,20 @@ if (isset($_POST['reset_request'])) {
     }
   </style>
 </head>
-
 <body>
-
   <div class="login-card">
     <h3>Forgot Password</h3>
-    <p class="subtitle">Enter your admin username to get a reset link.</p>
-
+    <p class="subtitle">Enter your admin username to get a password reset OTP.</p>
     <?php if ($msg) { ?>
       <div class="alert alert-<?php echo $msgType; ?>"><?php echo htmlspecialchars($msg); ?></div>
     <?php } ?>
-
     <form method="post" class="mt-3">
       <input class="form-control mb-3" name="username" placeholder="Admin Username" required
         value="<?php echo isset($_POST['username']) ? htmlspecialchars($_POST['username']) : ''; ?>">
-      <button class="btn btn-custom w-100" name="reset_request">Get Reset Link</button>
+      <button class="btn btn-custom w-100" name="reset_request">Get OTP Code</button>
     </form>
-
     <a href="login.php" class="back-link">Back to Login</a>
   </div>
-
   <script src="assets/dark_mode.js"></script>
 </body>
-
 </html>

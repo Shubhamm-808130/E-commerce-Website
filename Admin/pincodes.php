@@ -11,79 +11,36 @@ $error = "";
 $success = "";
 
 // ---------------------------------------------
-// HANDLE ADD PINCODE
+// HANDLE SAVE DELIVERY STATES
 // ---------------------------------------------
-if (isset($_POST['add_pincode'])) {
-  $pincode = trim($_POST['pincode'] ?? '');
+if (isset($_POST['save_states'])) {
+  // First, set all states status to 0
+  $conn->query("UPDATE allowed_states SET status = 0");
 
-  // Validation
-  if (!preg_match('/^\d{6}$/', $pincode)) {
-    $error = "Please enter a valid 6-digit postal code.";
-  } else {
-    // Check duplication
-    $check = $conn->prepare("SELECT id FROM delivery_pincodes WHERE pincode = ? LIMIT 1");
-    $check->bind_param("s", $pincode);
-    $check->execute();
-    $res = $check->get_result();
-
-    if ($res->num_rows > 0) {
-      $error = "Pincode {$pincode} is already present in your delivery service list.";
-    } else {
-      // Insert
-      $stmt = $conn->prepare("INSERT INTO delivery_pincodes (pincode) VALUES (?)");
-      $stmt->bind_param("s", $pincode);
-      if ($stmt->execute()) {
-        $success = "Pincode {$pincode} added successfully to serviceable delivery zones!";
-      } else {
-        $error = "Error adding pincode. Please try again.";
-      }
+  // Then, set selected states status to 1
+  if (isset($_POST['states']) && is_array($_POST['states'])) {
+    $stmt = $conn->prepare("UPDATE allowed_states SET status = 1 WHERE id = ?");
+    foreach ($_POST['states'] as $state_id) {
+      $id = intval($state_id);
+      $stmt->bind_param("i", $id);
+      $stmt->execute();
     }
   }
+  $success = "Delivery states settings updated successfully!";
 }
 
-// ---------------------------------------------
-// HANDLE DELETE PINCODE
-// ---------------------------------------------
-if (isset($_POST['delete_pincode'])) {
-  $pincode_id = intval($_POST['pincode_id']);
-
-  $stmt = $conn->prepare("DELETE FROM delivery_pincodes WHERE id = ?");
-  $stmt->bind_param("i", $pincode_id);
-  if ($stmt->execute()) {
-    $success = "Pincode deleted successfully from deliverable regions.";
-  } else {
-    $error = "Error deleting pincode. Please try again.";
-  }
-}
-
-// ---------------------------------------------
-// SEARCH & QUERY PINCODES
-// ---------------------------------------------
-$search = isset($_GET['search']) ? trim($_GET['search']) : '';
-
-if ($search !== '') {
-  $stmt = $conn->prepare("SELECT * FROM delivery_pincodes WHERE pincode LIKE ? ORDER BY pincode ASC");
-  $searchTerm = "%$search%";
-  $stmt->bind_param("s", $searchTerm);
-  $stmt->execute();
-  $result = $stmt->get_result();
-} else {
-  $result = $conn->query("SELECT * FROM delivery_pincodes ORDER BY pincode ASC");
-}
+// Query all allowed states
+$states_res = $conn->query("SELECT * FROM allowed_states ORDER BY state_name ASC");
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
-  <title>Manage Delivery Pincodes</title>
-
+  <title>Manage Delivery States</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
   <link href="assets/dark_mode.css" rel="stylesheet">
   <script src="assets/dark_mode.js"></script>
-
   <style>
     body {
       background: #f1f5f9;
@@ -110,24 +67,15 @@ if ($search !== '') {
       max-width: 1200px;
     }
 
-    /* Table */
-    .table thead {
-      background: #0f172a;
-      color: white;
+    .state-card {
+      transition: transform 0.2s, box-shadow 0.2s;
     }
 
-    .table tbody tr:hover {
-      background: #f8fafc;
-      transition: 0.2s;
+    .state-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.08) !important;
     }
 
-    /* Scrollable Pincode List height limit */
-    .pincode-list-wrapper {
-      max-height: 400px;
-      overflow-y: auto;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-    }
     @keyframes pulse-glowing {
       0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(25, 135, 84, 0.7); }
       70% { transform: scale(1); box-shadow: 0 0 0 5px rgba(25, 135, 84, 0); }
@@ -137,17 +85,35 @@ if ($search !== '') {
       animation: pulse-glowing 2s infinite;
     }
   </style>
+  <link href="assets/layout.css" rel="stylesheet">
 </head>
-
 <body>
-
+    <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <h4 class="text-center text-white mb-4">Welcome Admin</h4>
+    <a href="dashboard.php"><i class="bi bi-speedometer2"></i> <span>Dashboard</span></a>
+    <a href="products.php"><i class="bi bi-box"></i> <span>Products</span></a>
+    <a href="categories.php"><i class="bi bi-tag"></i> <span>Categories</span></a>
+    <a href="coupons.php"><i class="bi bi-ticket-perforated"></i> <span>Coupons</span></a>
+    <a href="orders.php"><i class="bi bi-cart"></i> <span>Orders</span></a>
+    <a href="users.php"><i class="bi bi-people"></i> <span>Customers</span></a>
+    <a href="pincodes.php"><i class="bi bi-geo-alt"></i> <span>Pincodes</span></a>
+    <a href="reviews.php"><i class="bi bi-star"></i> <span>Reviews</span></a>
+    <a href="inquiries.php"><i class="bi bi-chat-right-text"></i> <span>Inquiries</span></a>
+    <a href="admin_profile.php"><i class="bi bi-person-circle"></i> <span>My Profile</span></a>
+    <a href="logout.php"><i class="bi bi-box-arrow-right"></i> <span>Logout</span></a>
+    <div class="sidebar-footer">
+      <span>Laddoo Store</span>
+    </div>
+  </div>
+  <!-- Main Content Wrapper -->
+  <div class="main" id="main">
   <div class="topbar position-relative">
-    
     <!-- Left side: Back Button + Admin Info -->
     <div class="d-flex align-items-center gap-3">
-      <a href="dashboard.php" class="btn btn-light">
-        <i class="bi bi-arrow-left"></i> Back
-      </a>
+      <button class="btn btn-light" onclick="toggleSidebar()">
+        <i class="bi bi-list"></i>
+      </button>
       <span class="text-muted small">
         <i class="bi bi-person-badge text-primary me-1"></i>
         Admin: <strong><?php echo htmlspecialchars(ucfirst($_SESSION['admin'])); ?></strong>
@@ -157,10 +123,8 @@ if ($search !== '') {
         </span>
       </span>
     </div>
-
     <!-- Center: Title -->
-    <h5 class="mb-0 position-absolute start-50 translate-middle-x">Delivery Pincodes</h5>
-
+    <h5 class="mb-0 position-absolute start-50 translate-middle-x">Manage Delivery Areas</h5>
     <!-- Right side: Dark Mode + Clock -->
     <div class="d-flex align-items-center gap-3">
       <div class="dark-toggle-wrap">
@@ -170,16 +134,12 @@ if ($search !== '') {
         </div>
         <i class="bi bi-moon-stars"></i>
       </div>
-      
       <span class="fw-semibold text-muted border-start ps-3 d-none d-md-inline-block" id="topbarClock" style="font-size: 14px;">
         <i class="bi bi-clock me-1 text-primary"></i> --:--:-- --
       </span>
     </div>
-
   </div>
-
   <div class="container mt-4">
-
     <!-- Alerts -->
     <?php if (!empty($error)) { ?>
       <div class="alert alert-danger alert-dismissible fade show" role="alert">
@@ -187,114 +147,56 @@ if ($search !== '') {
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
       </div>
     <?php } ?>
-
     <?php if (!empty($success)) { ?>
       <div class="alert alert-success alert-dismissible fade show" role="alert">
         <i class="bi bi-check-circle-fill me-2"></i> <?php echo htmlspecialchars($success); ?>
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
       </div>
     <?php } ?>
-
-    <!-- Dual Pane Grid -->
-    <div class="row g-4">
-
-      <!-- Left Pane: Add Pincode Form -->
-      <div class="col-md-5">
-        <div class="card p-4 h-100">
-          <h5><i class="bi bi-geo-alt-fill text-primary me-2"></i>Add Serviceable Pincode</h5>
-          <p class="text-muted small">Input and configure new serviceable shipping zones</p>
-          
-          <form method="POST" class="mt-3">
-            <div class="mb-3">
-              <label for="pincodeInput" class="form-label fw-bold">Pincode Number</label>
-              <input type="text" name="pincode" id="pincodeInput" class="form-control form-control-lg text-center" 
-                     placeholder="e.g. 221005" required maxlength="6" pattern="\d{6}" autocomplete="off">
-              <div class="form-text small text-muted">Input must be a numeric value of exactly 6 digits (Indian postal PIN code format).</div>
-            </div>
-            
-            <button type="submit" name="add_pincode" class="btn btn-primary btn-lg w-100 mt-2">
-              <i class="bi bi-plus-circle me-1"></i> Add Pincode
+    <!-- States Grid Card -->
+    <form method="POST">
+      <div class="card p-4 mb-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+          <div>
+            <h5 class="mb-0 fw-bold text-dark"><i class="bi bi-map text-primary me-2"></i>Serviceable States & Union Territories</h5>
+            <span class="text-muted small">Toggle checkmarks to enable/disable shipping locations nationwide</span>
+          </div>
+          <div>
+            <button type="submit" name="save_states" class="btn btn-primary px-4 py-2 fw-semibold">
+              <i class="bi bi-save me-1"></i> Save Delivery Rules
             </button>
-          </form>
+          </div>
+        </div>
+        <div class="row g-3">
+          <?php
+          if ($states_res && $states_res->num_rows > 0) {
+            while ($row = $states_res->fetch_assoc()) {
+              $checked = ($row['status'] == 1) ? 'checked' : '';
+          ?>
+              <div class="col-lg-3 col-md-4 col-sm-6">
+                <div class="card state-card p-3 bg-light border-0 shadow-none d-flex flex-row align-items-center">
+                  <input class="form-check-input ms-0 me-3" type="checkbox" name="states[]" value="<?php echo $row['id']; ?>" id="state_<?php echo $row['id']; ?>" <?php echo $checked; ?> style="width: 1.35rem; height: 1.35rem; cursor: pointer;">
+                  <label class="form-check-label fw-bold text-dark text-truncate" for="state_<?php echo $row['id']; ?>" style="cursor: pointer; user-select: none; font-size: 14px;">
+                    <?php echo htmlspecialchars($row['state_name']); ?>
+                  </label>
+                </div>
+              </div>
+          <?php
+            }
+          } else {
+          ?>
+            <div class="col-12 text-center py-4 text-muted">
+              <i class="bi bi-exclamation-octagon display-6 d-block mb-3"></i>
+              No states found in the system.
+            </div>
+          <?php
+          }
+          ?>
         </div>
       </div>
-
-      <!-- Right Pane: Active Pincodes List Table -->
-      <div class="col-md-7">
-        <div class="card p-4">
-          
-          <!-- Heading + Search Bar -->
-          <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 g-2">
-            <div>
-              <h5 class="mb-0">Service Area Directory</h5>
-              <span class="text-muted small">Currently deliverable locations</span>
-            </div>
-            
-            <div style="max-width: 250px;">
-              <form method="GET" class="d-flex">
-                <input type="text" name="search" class="form-control form-control-sm" placeholder="Search pincode..." 
-                       value="<?php echo htmlspecialchars($search); ?>" maxlength="6">
-                <?php if ($search !== '') { ?>
-                  <a href="pincodes.php" class="btn btn-sm btn-outline-secondary ms-1">Clear</a>
-                <?php } ?>
-              </form>
-            </div>
-          </div>
-
-          <!-- List Wrapper -->
-          <div class="pincode-list-wrapper">
-            <table class="table align-middle mb-0">
-              <thead>
-                <tr>
-                  <th style="width: 70px;" class="text-center">#</th>
-                  <th>Service Pincode</th>
-                  <th style="width: 100px;" class="text-center">Action</th>
-                </tr>
-              </thead>
-              <tbody>
-                <?php
-                if ($result && $result->num_rows > 0) {
-                  $i = 1;
-                  while ($row = $result->fetch_assoc()) {
-                ?>
-                    <tr>
-                      <td class="text-center text-muted small"><?php echo $i++; ?></td>
-                      <td class="fw-bold fs-5 text-primary">
-                        <i class="bi bi-mailbox me-2 text-muted"></i><?php echo htmlspecialchars($row['pincode']); ?>
-                      </td>
-                      <td class="text-center">
-                        <form method="POST" onsubmit="return confirmDelete('<?php echo htmlspecialchars($row['pincode']); ?>')">
-                          <input type="hidden" name="pincode_id" value="<?php echo (int)$row['id']; ?>">
-                          <button type="submit" name="delete_pincode" class="btn btn-outline-danger btn-sm rounded-circle px-2 py-1">
-                            <i class="bi bi-trash3"></i>
-                          </button>
-                        </form>
-                      </td>
-                    </tr>
-                <?php
-                  }
-                } else {
-                ?>
-                  <tr>
-                    <td colspan="3" class="text-center py-4 text-muted">
-                      <i class="bi bi-geo-fill display-6 d-block mb-3"></i>
-                      No delivery zones found.
-                    </td>
-                  </tr>
-                <?php
-                }
-                ?>
-              </tbody>
-            </table>
-          </div>
-
-        </div>
-      </div>
-
-    </div>
-
+    </form>
   </div>
-
+  </div>
   <script>
     function handleDarkToggle() {
       const nowOn = !window.isAdminDarkMode();
@@ -320,8 +222,9 @@ if ($search !== '') {
     setInterval(updateClock, 1000);
     updateClock();
 
-    function confirmDelete(pin) {
-      return confirm("Are you sure you want to remove pincode " + pin + " from your deliverable service areas?");
+    function toggleSidebar() {
+      document.getElementById("sidebar").classList.toggle("collapsed");
+      document.getElementById("main").classList.toggle("collapsed");
     }
   </script>
 </body>

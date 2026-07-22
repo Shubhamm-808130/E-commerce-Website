@@ -121,8 +121,6 @@
     background: black;
 }
 
-
-
 /* -----> Third div <----- */
 
 .collection-section {
@@ -260,8 +258,6 @@
     transform: scale(1.05);
 }
 
-
-
 /* ----> Fourth div <----*/
 
 /* General Styling */
@@ -384,58 +380,7 @@ body {
     transform: scale(1.08);
 }
 
-/* 🔥 FORCE FIX CART BUTTON */
-.cart-btn {
-    background: #000000 !important;
-    color: #0f0f0f !important;
-    transition: all 0.3s ease;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-
-    width: 45px;
-    height: 42px;
-
-    border-radius: 6px;
-    cursor: pointer;
-
-    display: flex !important;
-    align-items: center;
-    justify-content: center;
-
-    font-size: 18px;
-    transition: all 0.3s ease;
-}
-
-/* Hover */
-.cart-btn:hover {
-    background: #ffbf00 !important;
-    transform: scale(1.08);
-}
-
-/* 🔥 EXTRA: remove weird border from button */
-button.cart-btn {
-    border: none !important;
-    outline: none !important;
-}
-
-body .dryfruits .btn-group .cart-btn {
-    background: #000000 !important;
-    border: none !important;
-    outline: none !important;
-    box-shadow: none !important;
-
-    width: 45px;
-    height: 42px;
-
-    border-radius: 6px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    font-size: 18px;
-}
+/* Styles inherited from header style overrides */
 
 /* Responsive Exclusive Dry Fruits Grid */
 @media (max-width: 992px) {

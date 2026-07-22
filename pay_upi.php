@@ -144,13 +144,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       // Commit transaction
       $conn->commit();
 
+      // If a coupon was used, mark it as used in user_coupons
+      if (!empty($coupon_code)) {
+        $useStmt = $conn->prepare("UPDATE user_coupons SET is_used = 1 WHERE user_id = ? AND coupon_code = ? AND is_used = 0");
+        $useStmt->bind_param("is", $user_id, $coupon_code);
+        $useStmt->execute();
+      }
+
       // Clean session variables
       unset($_SESSION['pending_order']);
       unset($_SESSION['coupon']);
 
+      require_once __DIR__ . '/includes/email_helper.php';
+      sendOrderConfirmationEmail($order_id);
+
       header("Location: order_success.php?order_id=" . $order_id);
       exit;
-
     } catch (Exception $e) {
       $conn->rollback();
       $errorMsg = "Error placing order: " . $e->getMessage();
@@ -160,17 +169,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>UPI Payment Verification</title>
-  
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/header.css">
   <link rel="stylesheet" href="assets/css/footer.css">
-
   <style>
     body {
       background-color: #f8fafc;
@@ -333,13 +339,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
   </style>
 </head>
-
 <body>
-
   <?php include("includes/header.php"); ?>
-
   <div class="container payment-container">
-
     <!-- Progress Stepper -->
     <div class="progress-stepper">
       <div class="step-node complete">
@@ -355,14 +357,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <div class="step-label">Order Confirmed</div>
       </div>
     </div>
-
     <!-- Main Payment Card -->
     <div class="payment-card">
-      
       <div class="text-center mb-4">
         <h4 class="fw-bold mb-1">Scan & Pay via UPI</h4>
         <p class="text-muted small">Please complete the payment to place your order</p>
-        
         <div class="my-3">
           <div class="amount-badge">₹<?php echo number_format((float)$pending['total_amount'], 2); ?></div>
         </div>
@@ -370,7 +369,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <i class="bi bi-clock-history me-1"></i> Time remaining to pay: <span id="countdownTimer">10:00</span>
         </div>
       </div>
-
       <!-- Error Alerts -->
       <?php if ($errorMsg !== "") { ?>
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
@@ -378,23 +376,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
       <?php } ?>
-
       <div class="row g-4 mt-1">
         <!-- QR Code Column -->
         <div class="col-md-5 text-center">
           <div class="qr-box">
-            <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=upi://pay?pa=8081305371@nyes%26pn=Laddoo%26am=<?php echo urlencode(number_format((float)$pending['total_amount'], 2, '.', '')); ?>" 
+            <img src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=upi://pay?pa=8081305371@nyes%26pn=Laddoo%26am=<?php echo urlencode(number_format((float)$pending['total_amount'], 2, '.', '')); ?>"
                  alt="UPI Payment QR Code" class="img-fluid" style="width: 180px; height: 180px;">
           </div>
           <div class="mt-2 text-muted small">
             Merchant UPI ID: <strong class="text-dark">8081305371@nyes</strong>
           </div>
         </div>
-
         <!-- Instructions Column -->
         <div class="col-md-7">
           <h6 class="fw-bold mb-3 text-dark">Steps to complete payment:</h6>
-          
           <div class="instruction-step">
             <div class="instruction-num">1</div>
             <div class="instruction-text">Scan the QR code using GPay, PhonePe, Paytm, or any UPI app.</div>
@@ -409,50 +404,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           </div>
         </div>
       </div>
-
       <hr class="my-4">
-
       <!-- Verification Form -->
       <form action="" method="POST" id="verifyForm">
         <div class="mb-4">
           <label class="form-label fw-bold text-dark mb-1">Enter 12-Digit Transaction ID (UTR)</label>
           <div class="input-group">
             <span class="input-group-text bg-light text-muted"><i class="bi bi-shield-check"></i></span>
-            <input type="text" name="utr" id="utrInput" class="form-control form-control-lg" 
+            <input type="text" name="utr" id="utrInput" class="form-control form-control-lg"
                    maxlength="12" required placeholder="e.g. 627190858543" style="font-size: 16px; font-weight: 600;">
           </div>
           <div class="form-text text-muted mt-2">
             *Please double-check the UTR digit sequence. Inputting incorrect values will block order dispatch.
           </div>
         </div>
-
         <div class="d-grid mb-3">
           <button type="submit" class="verify-btn" id="submitBtn">
             <span class="spinner-border spinner-border-sm me-2" role="status"></span>
             <span class="btn-text">Verify & Complete Order</span>
           </button>
         </div>
-
         <div class="text-center">
           <a href="Myproject.php" class="cancel-link" onclick="return confirm('Cancel this payment? No order details will be saved.')">
             <i class="bi bi-x-circle me-1"></i> Cancel Payment & Return
           </a>
         </div>
       </form>
-
     </div>
-
   </div>
-
   <?php include("includes/footer.php"); ?>
-
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
     // Validation constraint in frontend
     document.getElementById("verifyForm").addEventListener("submit", function(e) {
       const utrInput = document.getElementById("utrInput");
       const val = utrInput.value.trim();
-      
+
       if (!/^\d{12}$/.test(val)) {
         e.preventDefault();
         alert("❌ Please enter a valid 12-digit numeric Transaction UTR Number.");
@@ -486,12 +473,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       const seconds = String(remainingSeconds % 60).padStart(2, '0');
       timerDisplay.textContent = `${minutes}:${seconds}`;
       remainingSeconds--;
-      
+
       setTimeout(updateTimer, 1000);
     }
-    
+
     updateTimer();
   </script>
 </body>
-
 </html>
