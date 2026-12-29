@@ -35,6 +35,7 @@ if (isset($_POST['login'])) {
       if (isset($user['is_verified']) && (int)$user['is_verified'] === 0) {
         $msg = "Your account is not activated. Please <a href='verify_register.php?email=" . urlencode($email) . "&status=sent' style='color:#ff7a18; font-weight:600;'>verify your email</a> first.";
       } else {
+        $old_sess_id = session_id();
         unset($_SESSION['user_id']);
         unset($_SESSION['user_name']);
         unset($_SESSION['recently_viewed']);
@@ -42,6 +43,14 @@ if (isset($_POST['login'])) {
 
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['user_name'] = $user['name'];
+
+        // Link previous guest visitor logs under this session to the logged-in user
+        $updateLogs = $conn->prepare("UPDATE visitor_logs SET user_id = ? WHERE session_id = ? AND user_id IS NULL");
+        if ($updateLogs) {
+          $updateLogs->bind_param("is", $user['id'], $old_sess_id);
+          $updateLogs->execute();
+          $updateLogs->close();
+        }
 
         header("Location: Myproject.php");
         exit();

@@ -330,6 +330,7 @@ $initials = strtoupper(substr($admin['username'], 0, 2));
     <a href="coupons.php"><i class="bi bi-ticket-perforated"></i> <span>Coupons</span></a>
     <a href="orders.php"><i class="bi bi-cart"></i> <span>Orders</span></a>
     <a href="users.php"><i class="bi bi-people"></i> <span>Customers</span></a>
+    <a href="visitors.php"><i class="bi bi-activity"></i> <span>Visitors</span></a>
     <a href="pincodes.php"><i class="bi bi-geo-alt"></i> <span>Pincodes</span></a>
     <a href="reviews.php"><i class="bi bi-star"></i> <span>Reviews</span></a>
     <a href="inquiries.php"><i class="bi bi-chat-right-text"></i> <span>Inquiries</span></a>

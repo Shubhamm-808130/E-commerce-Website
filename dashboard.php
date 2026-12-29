@@ -3,6 +3,7 @@ include_once __DIR__ . '/config/session.php';
 
 // ✅ DB CONNECT
 include_once __DIR__ . '/config/db.php';
+include_once __DIR__ . '/includes/visitor_tracker.php';
 include_once __DIR__ . '/Admin/upload_validator.php';
 
 if (!$conn) {

@@ -3,19 +3,8 @@ include_once __DIR__ . '/config/session.php';
 include 'config/db.php';
 ?>
 <?php include("includes/header.php"); ?>
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Project laddoo</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="assets/css/myprojectstyle.css">
-    <link rel="stylesheet" href="assets/css/footer.css">
-</head>
-
-<body>
+<link rel="stylesheet" href="assets/css/myprojectstyle.css">
+<link rel="stylesheet" href="assets/css/footer.css">
     <!-- DYNAMIC SEASON/FESTIVAL PRODUCT RECOMMENDATIONS -->
     <?php
     $month = intval(date('n'));
@@ -88,16 +77,16 @@ include 'config/db.php';
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 30px; padding: 0 40px; box-sizing: border-box; width: 100%;">
             <!-- Left: Content -->
             <div style="flex: 1.5; min-width: 300px; text-align: left;">
-                <span style="display: inline-block; padding: 4px 10px; background: #e8ecf4; color: #1e293b; font-size: 0.75rem; font-weight: 700; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;">
+                <span style="display: inline-block; padding: 4px 12px; background: #e8ecf4; color: #1e293b; font-size: 0.75rem; font-weight: 700; border-radius: 9999px; margin-bottom: 12px;">
                     🎉 <?php echo $festival_tag; ?>
                 </span>
-                <h2 style="font-size: 1.6rem; color: #1e293b; font-weight: 800; margin: 0 0 8px 0; line-height: 1.3; text-align: left;">
+                <h2 style="font-size: 1.5rem; color: #1e293b; font-weight: 800; margin: 0 0 8px 0; line-height: 1.3; text-align: left;">
                     <?php echo $festival_title; ?>
                 </h2>
-                <p style="color: #64748b; font-size: 0.95rem; line-height: 1.5; margin: 0 0 15px 0; text-align: left;">
+                <p style="color: #475569; font-size: 1rem; line-height: 1.5; margin: 0 0 15px 0; text-align: left;">
                     <?php echo $festival_desc; ?>
                 </p>
-                <a href="<?php echo $festival_link; ?>" class="explore-btn" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 0.88rem; padding: 10px 20px; border-radius: 6px; border: none; cursor: pointer; color: white;">
+                <a href="<?php echo $festival_link; ?>" class="explore-btn" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
                     Explore Full Collection ➔
                 </a>
             </div>
@@ -110,10 +99,10 @@ include 'config/db.php';
                     <a href="product.php?id=<?php echo $p['id']; ?>" style="text-decoration: none; background: #ffffff; border: 1px solid #f1f5f9; border-radius: 10px; padding: 10px; display: flex; align-items: center; gap: 12px; width: calc(50% - 8px); min-width: 170px; box-sizing: border-box; transition: transform 0.2s ease, box-shadow 0.2s ease;" class="rec-card">
                         <img src="<?php echo $p_image; ?>" alt="<?php echo htmlspecialchars($p['name']); ?>" style="width: 50px; height: 50px; border-radius: 6px; object-fit: cover;">
                         <div style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: left;">
-                            <div style="font-weight: 700; color: #1e293b; font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis;" title="<?php echo htmlspecialchars($p['name']); ?>">
+                            <div style="font-weight: 700; color: #1e293b; font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis;" title="<?php echo htmlspecialchars($p['name']); ?>">
                                 <?php echo htmlspecialchars($p['name']); ?>
                             </div>
-                            <div style="color: #388e3c; font-size: 0.85rem; font-weight: 700; margin-top: 2px;">
+                            <div style="color: #388e3c; font-size: 0.875rem; font-weight: 700; margin-top: 2px;">
                                 ₹<?php echo $p_price; ?>
                             </div>
                         </div>
@@ -159,12 +148,12 @@ include 'config/db.php';
                         <div class="slide"
                             onclick="window.location.href='product.php?id=<?php echo $row['product_id']; ?>'"
                             style="background-color: <?php echo $bgColor; ?>; cursor:pointer;">
-                            <img src="<?php echo $leftImage; ?>" class="left-img" draggable="false">
+                            <img src="<?php echo $leftImage; ?>" alt="<?php echo htmlspecialchars($row['title']); ?>" class="left-img" draggable="false">
                             <div class="center-text">
                                 <h2><?php echo htmlspecialchars($row['title']); ?></h2>
                                 <p><?php echo htmlspecialchars($row['description']); ?></p>
                             </div>
-                            <img src="<?php echo $rightImage; ?>" class="right-img" draggable="false">
+                            <img src="<?php echo $rightImage; ?>" alt="<?php echo htmlspecialchars($row['title']); ?>" class="right-img" draggable="false">
                         </div>
                     <?php
                     }
@@ -181,8 +170,8 @@ include 'config/db.php';
                 ?>
             </div>
             <!-- ARROWS -->
-            <button class="prev" onclick="moveSlide(-1)">❮</button>
-            <button class="next" onclick="moveSlide(1)">❯</button>
+            <button class="prev" type="button" aria-label="Previous slide" onclick="moveSlide(-1)">❮</button>
+            <button class="next" type="button" aria-label="Next slide" onclick="moveSlide(1)">❯</button>
             <!-- DOTS -->
             <div class="dots" id="dotsContainer"></div>
         </div>
@@ -195,7 +184,7 @@ include 'config/db.php';
         <div class="collection-container">
             <div class="collection-item"
                 onclick="openProduct('sbsdetail.php')">
-                <img src="Admin/Product img/Besan laddu/Besan_Laddu.webp">
+                <img src="Admin/Product img/Besan laddu/Besan_Laddu.webp" loading="lazy">
                 <p>
                     <a href="sbsdetail.php"
                         class="collection-link">
@@ -204,7 +193,7 @@ include 'config/db.php';
                 </p>
             </div>
             <div class="collection-item">
-                <img src="Admin/Product img/Makar Sankranti/1000_F_185988595_W0uPbomLjKKxjyuDrsWnOxqusYNN9dgV.jpg">
+                <img src="Admin/Product img/Makar Sankranti/1000_F_185988595_W0uPbomLjKKxjyuDrsWnOxqusYNN9dgV.jpg" loading="lazy">
                 <p>
                     <a href="msdetail.php"
                         class="collection-link">
@@ -213,7 +202,7 @@ include 'config/db.php';
                 </p>
             </div>
             <div class="collection-item">
-                <img src="Admin/Product img/Best combo/IMG_8219_1.webp">
+                <img src="Admin/Product img/Best combo/IMG_8219_1.webp" loading="lazy">
                 <p>
                     <a href="bcdetail.php"
                         class="collection-link">
@@ -222,7 +211,7 @@ include 'config/db.php';
                 </p>
             </div>
             <div class="collection-item">
-                <img src="Admin/Product img/Raksha Bandhan/traditional-raksha-bandhan-scene-featuring-rakhi-plate-bundi-laddu-sweet_1257902-3161.jpg">
+                <img src="Admin/Product img/Raksha Bandhan/traditional-raksha-bandhan-scene-featuring-rakhi-plate-bundi-laddu-sweet_1257902-3161.jpg" loading="lazy">
                 <p>
                     <a href="rbcdetail.php"
                         class="collection-link">
@@ -231,7 +220,7 @@ include 'config/db.php';
                 </p>
             </div>
             <div class="collection-item">
-                <img src="Admin/Product img/Diwali Special/istockphoto-864466356-612x612.jpg">
+                <img src="Admin/Product img/Diwali Special/istockphoto-864466356-612x612.jpg" loading="lazy">
                 <p>
                     <a href="dsdetail.php"
                         class="collection-link">
@@ -240,7 +229,7 @@ include 'config/db.php';
                 </p>
             </div>
             <div class="collection-item">
-                <img src="Admin/Product img/Healthy & Nutritions/indian-sweet-dry-fruits-nuts-600nw-2117792204.webp">
+                <img src="Admin/Product img/Healthy & Nutritions/indian-sweet-dry-fruits-nuts-600nw-2117792204.webp" loading="lazy">
                 <p>
                     <a href="hndetail.php"
                         class="collection-link">
@@ -284,7 +273,7 @@ include 'config/db.php';
             ?>
                 <!-- PRODUCT -->
                 <div class="box">
-                    <img src="<?php echo $image; ?>">
+                    <img src="<?php echo $image; ?>" loading="lazy">
                     <!-- Fetch Average Rating -->
                     <?php
                     $rating_res = mysqli_query($conn, "SELECT COALESCE(AVG(rating), 0) as avg_rating FROM reviews WHERE product_id = '" . $product['id'] . "'");
@@ -303,7 +292,7 @@ include 'config/db.php';
                     }
                     ?>
                     <?php if (!empty($category_label)): ?>
-                        <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; text-align: left; margin: 8px 0 2px 0; padding: 0 10px;">
+                        <div style="font-size: 0.75rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; text-align: left; margin: 8px 0 2px 0; padding: 0 10px;">
                             <?php echo $category_label; ?>
                         </div>
                     <?php endif; ?>
@@ -311,13 +300,13 @@ include 'config/db.php';
                         <b><?php echo $product['name']; ?></b>
                     </p>
                     <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 10px; margin-bottom: 8px;">
-                        <div class="price" style="font-size: 16px; font-weight: bold; color: #388e3c; margin: 0;">
+                        <div class="price" style="font-size: 1rem; font-weight: bold; color: #388e3c; margin: 0;">
                             Rs <?php echo $price; ?> / kg
                             <?php if (!empty($product['offer_price']) && $product['offer_price'] > 0 && $product['offer_price'] < $product['price']): ?>
-                                <span style="text-decoration: line-through; color: #94a3b8; font-size: 0.8em; margin-left: 6px;">Rs <?php echo $product['price']; ?></span>
+                                <span style="text-decoration: line-through; color: #64748b; font-size: 0.75rem; margin-left: 6px;">Rs <?php echo $product['price']; ?></span>
                             <?php endif; ?>
                         </div>
-                        <div style="font-size: 14px; color: #eab308; font-weight: bold;">
+                        <div style="font-size: 0.875rem; color: #eab308; font-weight: bold;">
                             ⭐ <?php echo ($avg_rating > 0) ? $avg_rating : '0.0'; ?>
                         </div>
                     </div>
@@ -407,29 +396,29 @@ include 'config/db.php';
     ?>
     <section class="reviews-section" style="padding: 60px 20px; background: linear-gradient(180deg, #ffffff 0%, #fffbf7 100%); text-align: center;">
         <div style="max-width: 1200px; margin: 0 auto;">
-            <h2 style="font-size: 2.2rem; color: #1e293b; margin-bottom: 10px; font-weight: 800;">Customer's Top Reviews 🌟</h2>
-            <p style="color: #64748b; font-size: 1.05rem; margin-bottom: 40px;">What our beloved community says about our fresh delights</p>
+            <h2 style="font-size: 2.25rem; color: #1e293b; margin-bottom: 10px; font-weight: 800;">Customer's Top Reviews 🌟</h2>
+            <p style="color: #475569; font-size: 1rem; margin-bottom: 40px;">What our beloved community says about our fresh delights</p>
             <div style="display: flex; gap: 25px; justify-content: center; flex-wrap: wrap;">
                 <?php foreach ($display_reviews as $rev): ?>
-                    <div style="background: #ffffff; border: 1px solid #f1f5f9; border-radius: 16px; padding: 25px; width: 340px; text-align: left; box-shadow: 0 10px 30px rgba(0,0,0,0.02); display: flex; flex-direction: column; transition: transform 0.3s ease;">
+                    <div style="background: #ffffff; border: 1px solid #f1f5f9; border-radius: 10px; padding: 25px; width: 340px; text-align: left; box-shadow: 0 10px 30px rgba(0,0,0,0.02); display: flex; flex-direction: column; transition: transform 0.3s ease;">
                         <!-- Product Info Row -->
                         <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 15px;">
-                            <img src="<?php echo $rev['product_image']; ?>" alt="<?php echo htmlspecialchars($rev['product_name']); ?>" style="width: 50px; height: 50px; border-radius: 8px; object-fit: cover; border: 1px solid #e2e8f0;">
+                            <img src="<?php echo $rev['product_image']; ?>" alt="<?php echo htmlspecialchars($rev['product_name']); ?>" style="width: 50px; height: 50px; border-radius: 6px; object-fit: cover; border: 1px solid #e2e8f0;" loading="lazy">
                             <div>
-                                <h4 style="margin: 0; font-size: 1rem; color: #1e293b; font-weight: 700;"><?php echo htmlspecialchars($rev['product_name']); ?></h4>
-                                <span style="font-size: 0.8rem; color: #94a3b8; text-transform: uppercase; font-weight: 600;">Top Reviewed</span>
+                                <h3 style="margin: 0; font-size: 1rem; color: #1e293b; font-weight: 700;"><?php echo htmlspecialchars($rev['product_name']); ?></h3>
+                                <span style="font-size: 0.75rem; color: #64748b; text-transform: uppercase; font-weight: 600;">Top Reviewed</span>
                             </div>
                         </div>
                         <div style="height: 1px; background: #f1f5f9; margin-bottom: 15px; width: 100%;"></div>
                         <!-- Review Content -->
-                        <div style="margin-bottom: 8px; font-size: 14px; color: #eab308; font-weight: bold;">
+                        <div style="margin-bottom: 8px; font-size: 0.875rem; color: #eab308; font-weight: bold;">
                             <?php echo str_repeat('★', $rev['rating']) . str_repeat('☆', 5 - $rev['rating']); ?>
                         </div>
-                        <p style="font-style: italic; color: #4b5563; font-size: 0.95rem; line-height: 1.6; margin: 0 0 15px 0; flex-grow: 1;">
+                        <p style="font-style: italic; color: #475569; font-size: 1rem; line-height: 1.6; margin: 0 0 15px 0; flex-grow: 1;">
                             "<?php echo htmlspecialchars($rev['review_text']); ?>"
                         </p>
-                        <div style="font-weight: 700; color: #1e293b; font-size: 0.9rem; display: flex; align-items: center; gap: 6px;">
-                            <span style="display: inline-block; width: 8px; height: 8px; background: #388e3c; border-radius: 50%;"></span>
+                        <div style="font-weight: 700; color: #1e293b; font-size: 0.875rem; display: flex; align-items: center; gap: 6px;">
+                            <span style="display: inline-block; width: 8px; height: 8px; background: #388e3c; border-radius: 9999px;"></span>
                             By <?php echo htmlspecialchars($rev['user_name']); ?>
                         </div>
                     </div>
@@ -450,19 +439,19 @@ include 'config/db.php';
         <div style="max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 40px;">
             <!-- Left Side: Live Counter -->
             <div style="flex: 1; min-width: 300px; text-align: center;">
-                <div id="customer-counter" data-target="<?php echo $total_buyers_count; ?>" style="font-size: 4.5rem; font-weight: 800; color: #1e293b; line-height: 1; margin-bottom: 10px;">
+                <div id="customer-counter" data-target="<?php echo $total_buyers_count; ?>" style="font-size: 4rem; font-weight: 800; color: #1e293b; line-height: 1; margin-bottom: 10px;">
                     0+
                 </div>
-                <h3 style="font-size: 1.4rem; color: #475569; font-weight: 700; margin-bottom: 5px;">Happy Customers Served</h3>
-                <p style="color: #94a3b8; font-size: 0.95rem; margin: 0;">Verified Live Checkout Deliveries</p>
+                <h3 style="font-size: 1.5rem; color: #475569; font-weight: 700; margin-bottom: 5px;">Happy Customers Served</h3>
+                <p style="color: #64748b; font-size: 1rem; margin: 0;">Verified Live Checkout Deliveries</p>
             </div>
             <!-- Right Side: Thought/Quote -->
             <div style="flex: 1.5; min-width: 320px; border-left: 4px solid #e8ecf4; padding-left: 30px;">
-                <div style="font-size: 2.2rem; color: #cbd5e1; line-height: 1; margin-bottom: 10px; font-family: Georgia, serif;">“</div>
+                <div style="font-size: 2.25rem; color: #64748b; line-height: 1; margin-bottom: 10px; font-family: Georgia, serif;">“</div>
                 <p style="font-size: 1.25rem; color: #475569; font-style: italic; line-height: 1.7; margin: 0 0 15px 0; font-family: Georgia, serif;">
                     Sweets are not just treats, they are a celebration of moments, a taste of rich traditions, and a sweet gesture of pure love. Every bite at Laddoo brings you home.
                 </p>
-                <div style="font-weight: 700; color: #1e293b; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 1px;">
+                <div style="font-weight: 700; color: #1e293b; font-size: 1rem; letter-spacing: 0.5px;">
                     — The Laddoo Store Promise
                 </div>
             </div>

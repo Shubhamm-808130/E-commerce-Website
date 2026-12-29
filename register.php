@@ -13,6 +13,10 @@ if ($hasVerifiedCol && $hasVerifiedCol->num_rows === 0) {
 }
 
 if (isset($_POST['register'])) {
+  if (empty($_POST['dpdp_consent'])) {
+    echo "<script>alert('Please provide your consent to the Privacy Policy (DPDP Act 2023) before registering.'); window.history.back();</script>";
+    exit();
+  }
   $name = trim($_POST['name']);
   $email = trim($_POST['email']);
   $mobile = trim($_POST['mobile']);
@@ -103,6 +107,12 @@ if (isset($_POST['register'])) {
               <!-- FIXED -->
               <input class="form-control mb-3" name="mobile" type="text" placeholder="Mobile Number" required>
               <input class="form-control mb-3" type="password" name="password" placeholder="Password" required>
+              <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" name="dpdp_consent" value="1" id="regDpdpConsent" required>
+                <label class="form-check-label small" for="regDpdpConsent">
+                  I consent to the collection &amp; processing of my personal data as per the <a href="privacy_policy.php" target="_blank">Privacy Policy</a> (DPDP Act 2023).
+                </label>
+              </div>
               <button class="btn btn-primary w-100" name="register">Register</button>
             </form>
             <p class="text-center mt-3">

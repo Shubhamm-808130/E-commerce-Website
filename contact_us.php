@@ -13,6 +13,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($name === '' || $mobile === '' || $message === '') {
         $errorMsg = "Please fill in all required fields.";
+    } elseif (empty($_POST['dpdp_consent'])) {
+        $errorMsg = "Please consent to the Privacy Policy (DPDP Act 2023) before submitting.";
     } else {
         $stmt = $conn->prepare("INSERT INTO contact_inquiries (name, email, mobile, message) VALUES (?, ?, ?, ?)");
         $stmt->bind_param("ssss", $name, $email, $mobile, $message);
@@ -211,6 +213,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="mb-3">
               <label class="form-label">Your Message</label>
               <textarea name="message" class="form-control" rows="4" required placeholder="Describe your inquiry or order details..."></textarea>
+            </div>
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" name="dpdp_consent" value="1" id="contactDpdpConsent" required>
+              <label class="form-check-label small text-muted" for="contactDpdpConsent">
+                I consent to the processing of my contact details to respond to this inquiry as per the <a href="privacy_policy.php" target="_blank">Privacy Policy</a> (DPDP Act 2023).
+              </label>
             </div>
             <button type="submit" class="submit-btn w-100">Send Message</button>
           </form>

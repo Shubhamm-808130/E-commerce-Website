@@ -68,7 +68,7 @@ include("config/db.php");
   <div class="container policy-container">
     <div class="policy-card">
       <h2 class="policy-title">Privacy Policy</h2>
-      <div class="policy-meta">Last Updated: July 2026 | Laddoo Homemaid</div>
+      <div class="policy-meta">Last Updated: December 2026 | Laddoo Homemaid (DPDP Act 2023 Compliant)</div>
       <div class="policy-section">
         <h4>1. Information We Collect</h4>
         <p>We collect information you provide directly to us when you create an account, update your profile, place an order, or communicate with us. This information includes your name, email address, phone number, delivery addresses, and payment details.</p>
@@ -86,8 +86,18 @@ include("config/db.php");
         <p>Our website uses session cookies to keep you logged in, save items in your shopping cart, and track active coupon states. You can disable cookies in your browser settings, but please note that some features of the shop (such as checkout and cart persistence) may not function properly without cookies enabled.</p>
       </div>
       <div class="policy-section">
-        <h4>5. Contact Us</h4>
-        <p>If you have any questions or concerns regarding our privacy policies, data usage, or want to request the deletion of your account records, please contact our team at office@laddoohomemaid.com or reach us at +91 80813 05371.</p>
+        <h4>5. Compliance with India's DPDP Act, 2023</h4>
+        <p>In accordance with the <strong>Digital Personal Data Protection Act, 2023 (DPDP Act)</strong>, Laddoo Homemaid processes your personal data lawfully, strictly for fulfilling orders, account verification, and customer support:</p>
+        <ul style="font-size:14px; color:#475569; line-height:1.8;">
+          <li><strong>Explicit Consent &amp; Purpose Limitation:</strong> Personal details (name, email, phone, address) are collected only with your explicit consent during registration, checkout, or inquiry submission.</li>
+          <li><strong>Right to Access &amp; Correction:</strong> You can view and update your profile and saved delivery addresses anytime from your <a href="dashboard.php">User Dashboard</a>.</li>
+          <li><strong>Right to Erasure &amp; Consent Withdrawal:</strong> You may permanently delete your account and associated profile media anytime using OTP-verified deletion in your <a href="dashboard.php">User Dashboard</a>, or by contacting our Grievance Officer.</li>
+          <li><strong>Optional Geolocation:</strong> Browser GPS location is collected only if you explicitly click "Allow" on your browser's permission prompt.</li>
+        </ul>
+      </div>
+      <div class="policy-section">
+        <h4>6. Grievance Officer &amp; Contact Us</h4>
+        <p>If you have any questions, wish to withdraw consent, or want to request correction/erasure of your personal data under the DPDP Act 2023, please contact our Grievance Officer at <strong>office@laddoohomemaid.com</strong> or call <strong>+91 80813 05371</strong>.</p>
       </div>
     </div>
   </div>

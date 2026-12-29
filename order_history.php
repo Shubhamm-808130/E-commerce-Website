@@ -1,6 +1,7 @@
 <?php
 include_once __DIR__ . '/config/session.php';
 require_once __DIR__ . '/config/db.php';
+include_once __DIR__ . '/includes/visitor_tracker.php';
 
 // Check login
 if (!isset($_SESSION['user_id'])) {

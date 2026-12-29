@@ -244,5 +244,29 @@ document.addEventListener("DOMContentLoaded", function() {
   });
 });
 </script>
+
+<!-- DPDP Act 2023 Privacy & Cookie Consent Banner -->
+<div id="dpdpConsentBanner" style="display:none; position:fixed; bottom:16px; left:16px; right:16px; max-width:720px; margin:0 auto; background:#0f172a; color:#f8fafc; padding:14px 18px; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,0.28); z-index:9998; font-size:13px; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+  <div style="flex:1; min-width:220px; line-height:1.5;">
+    <strong>Privacy Notice (DPDP Act 2023):</strong> We use essential session cookies and basic analytics to manage your cart, orders, and site security. Location access is optional and only requested via browser permission. Read our <a href="/Laddoo/privacy_policy.php" onclick="this.href=window.location.hostname==='localhost'?'/Laddoo/privacy_policy.php':'/privacy_policy.php'" style="color:#ffb74d; text-decoration:underline;">Privacy Policy</a>.
+  </div>
+  <div style="display:flex; gap:8px; flex-shrink:0;">
+    <button id="dpdpAcceptBtn" type="button" style="background:#ff8f00; color:#fff; border:none; padding:7px 16px; border-radius:8px; font-weight:600; cursor:pointer;">I Agree</button>
+  </div>
+</div>
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const banner = document.getElementById("dpdpConsentBanner");
+  const acceptBtn = document.getElementById("dpdpAcceptBtn");
+  if (!banner || !acceptBtn) return;
+  if (!localStorage.getItem("dpdp_consent_accepted")) {
+    banner.style.display = "flex";
+  }
+  acceptBtn.addEventListener("click", function() {
+    localStorage.setItem("dpdp_consent_accepted", "1");
+    banner.style.display = "none";
+  });
+});
+</script>
 </body>
 </html>

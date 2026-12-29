@@ -175,3 +175,21 @@ html.dark-mode .dark-toggle-wrap {
 .dark-toggle.on .knob {
   left: 22px;
 }
+
+/* Preserve KPI colored cards backgrounds in dark mode */
+html.dark-mode .kpi-card.bg-primary {
+  background: #0d6efd !important;
+  color: #fff !important;
+}
+html.dark-mode .kpi-card.bg-success {
+  background: #198754 !important;
+  color: #fff !important;
+}
+html.dark-mode .kpi-card.bg-warning {
+  background: #f59e0b !important; /* Premium orange-yellow for better contrast */
+  color: #fff !important;
+}
+html.dark-mode .kpi-card.bg-info {
+  background: #0dcaf0 !important;
+  color: #fff !important;
+}

@@ -37,6 +37,7 @@ if (isset($_POST['verify_otp'])) {
 
       if ($upd->execute()) {
         // Auto-login after successful verification
+        $old_sess_id = session_id();
         unset($_SESSION['user_id']);
         unset($_SESSION['user_name']);
         unset($_SESSION['recently_viewed']);
@@ -44,6 +45,14 @@ if (isset($_POST['verify_otp'])) {
 
         $_SESSION['user_id'] = $user_id;
         $_SESSION['user_name'] = $name;
+
+        // Link previous guest visitor logs under this session to the registered user
+        $updateLogs = $conn->prepare("UPDATE visitor_logs SET user_id = ? WHERE session_id = ? AND user_id IS NULL");
+        if ($updateLogs) {
+          $updateLogs->bind_param("is", $user_id, $old_sess_id);
+          $updateLogs->execute();
+          $updateLogs->close();
+        }
 
         // Redirect to Myproject.php with JS
         echo "<script>alert('Account activated successfully! Welcome to Laddoo Store 🍬'); window.location.href='Myproject.php';</script>";

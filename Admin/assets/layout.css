@@ -99,6 +99,13 @@ body {
   color: white;
 }
 
+.sidebar a.active {
+  background: #1e293b;
+  color: white;
+  border-left: 4px solid #ff8f00;
+  padding-left: 16px; /* Compensate for the 4px border to prevent text shifting */
+}
+
 /* Main Content */
 .main {
   margin-left: 250px;

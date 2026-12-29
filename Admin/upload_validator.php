@@ -65,71 +65,87 @@ function validateAndSaveImage(array $file, string $uploadDir, string $prefix = '
     return false;
   }
 
-  // Always generate a fresh, unpredictable filename
-  $safeName = ($prefix !== '' ? $prefix . '_' : '') . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+  // Determine if WebP is supported by server's GD library (exclude GIFs to preserve animations)
+  $supportWebp = extension_loaded('gd') && function_exists('imagewebp');
+  $isGif = ($ext === 'gif');
+  $targetExt = ($supportWebp && !$isGif) ? 'webp' : $ext;
+
+  // Always generate a fresh, unpredictable filename with the target extension
+  $safeName = ($prefix !== '' ? $prefix . '_' : '') . time() . '_' . bin2hex(random_bytes(4)) . '.' . $targetExt;
 
   if (!is_dir($uploadDir)) {
     @mkdir($uploadDir, 0755, true);
   }
 
-  if (!move_uploaded_file($file['tmp_name'], rtrim($uploadDir, '/') . '/' . $safeName)) {
+  $destFolder = rtrim($uploadDir, '/');
+  $tempPath = $destFolder . '/temp_' . preg_replace('/[^a-zA-Z0-9_-]/', '', $safeName) . '.' . $ext;
+  $finalPath = $destFolder . '/' . $safeName;
+
+  // Move uploaded file to a temporary location
+  if (!move_uploaded_file($file['tmp_name'], $tempPath)) {
     return false;
   }
 
-  // Compress/resize the image we just saved — shrinks file size for faster
-  // page loads without needing the admin to do anything manually.
-  // If this fails for any reason, the original uploaded file is kept as-is,
-  // so a compression hiccup never breaks the upload itself.
-  compressImageFile(rtrim($uploadDir, '/') . '/' . $safeName, $ext);
+  // Compress/resize the image and convert it if WebP is supported
+  $success = compressAndConvertImage($tempPath, $finalPath, $ext);
+
+  // If compression/conversion failed, fallback to renaming the temp file as-is
+  if (!$success) {
+    // If WebP conversion failed, revert extension to the original extension
+    $safeName = ($prefix !== '' ? $prefix . '_' : '') . time() . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+    $finalPath = $destFolder . '/' . $safeName;
+    @rename($tempPath, $finalPath);
+  } else {
+    // Remove the temp file after successful conversion/compression
+    if (file_exists($tempPath)) {
+      @unlink($tempPath);
+    }
+  }
 
   return $safeName;
 }
 
 /**
- * Resizes (if needed) and re-compresses an image file in place.
- *
- * - Caps the longest side at $maxDimension px (product photos never need
- *   to be bigger than this for how they're displayed on the site).
- * - Re-encodes with sensible quality settings to cut file size, typically
- *   turning a multi-hundred-KB phone photo into well under 100KB.
- * - Animated GIFs are left untouched (resizing would destroy the animation).
- * - Safe no-op if the GD extension isn't available or anything goes wrong.
+ * Resizes (if needed) and compresses/converts an image file.
+ * Returns true on success, false on failure.
  */
-function compressImageFile(string $path, string $ext, int $maxDimension = 1000, int $quality = 80)
+function compressAndConvertImage(string $srcPath, string $destPath, string $ext, int $maxDimension = 1000, int $quality = 80)
 {
-  if (!extension_loaded('gd') || !file_exists($path)) {
-    return;
+  if (!extension_loaded('gd') || !file_exists($srcPath)) {
+    return false;
   }
 
   $ext = strtolower($ext);
+  $supportWebp = function_exists('imagewebp');
+  $saveAsWebp = $supportWebp && (strtolower(pathinfo($destPath, PATHINFO_EXTENSION)) === 'webp');
 
   try {
     switch ($ext) {
       case 'jpg':
       case 'jpeg':
-        $image = @imagecreatefromjpeg($path);
+        $image = @imagecreatefromjpeg($srcPath);
         break;
       case 'png':
-        $image = @imagecreatefrompng($path);
+        $image = @imagecreatefrompng($srcPath);
         break;
       case 'webp':
-        $image = function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($path) : false;
+        $image = function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($srcPath) : false;
         break;
       case 'gif':
-        // Skip — resizing/re-encoding would strip animation from animated GIFs
-        return;
+        $image = @imagecreatefromgif($srcPath);
+        break;
       default:
-        return;
+        return false;
     }
 
     if (!$image) {
-      return; // couldn't decode — leave the original file untouched
+      return false; // couldn't decode
     }
 
     $width = imagesx($image);
     $height = imagesy($image);
 
-    // Resize only if it's actually larger than our target (never upscale)
+    // Resize only if it's larger than our target
     if ($width > $maxDimension || $height > $maxDimension) {
       $ratio = min($maxDimension / $width, $maxDimension / $height);
       $newWidth = (int) round($width * $ratio);
@@ -138,35 +154,47 @@ function compressImageFile(string $path, string $ext, int $maxDimension = 1000, 
       $resized = imagecreatetruecolor($newWidth, $newHeight);
 
       // Preserve transparency for PNG/WEBP
-      if ($ext === 'png' || $ext === 'webp') {
-        imagealphablending($resized, false);
-        imagesavealpha($resized, true);
-      }
+      imagealphablending($resized, false);
+      imagesavealpha($resized, true);
 
       imagecopyresampled($resized, $image, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
       imagedestroy($image);
       $image = $resized;
     }
 
-    switch ($ext) {
-      case 'jpg':
-      case 'jpeg':
-        imagejpeg($image, $path, $quality);
-        break;
-      case 'png':
-        // PNG quality is 0 (best/largest) to 9 (most compressed) — 6 is a good balance
-        imagepng($image, $path, 6);
-        break;
-      case 'webp':
-        if (function_exists('imagewebp')) {
-          imagewebp($image, $path, $quality);
-        }
-        break;
+    // Save image in target format
+    if ($saveAsWebp) {
+      imagewebp($image, $destPath, $quality);
+    } else {
+      switch ($ext) {
+        case 'jpg':
+        case 'jpeg':
+          imagejpeg($image, $destPath, $quality);
+          break;
+        case 'png':
+          imagepng($image, $destPath, 6);
+          break;
+        case 'webp':
+          imagewebp($image, $destPath, $quality);
+          break;
+        case 'gif':
+          imagegif($image, $destPath);
+          break;
+      }
     }
 
     imagedestroy($image);
+    return true;
   } catch (\Throwable $e) {
-    // Compression is a nice-to-have, never let it break the upload flow
-    return;
+    return false;
   }
+}
+
+/**
+ * Compatibility wrapper for compressImageFile.
+ * Resizes (if needed) and re-compresses an image file in place.
+ */
+function compressImageFile(string $path, string $ext, int $maxDimension = 1000, int $quality = 80)
+{
+  return compressAndConvertImage($path, $path, $ext, $maxDimension, $quality);
 }

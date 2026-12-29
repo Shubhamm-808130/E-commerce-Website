@@ -3,6 +3,9 @@ include_once __DIR__ . '/../config/session.php';
 
 include(__DIR__ . "/../config/db.php"); // ✅ DB connection
 
+// Dynamic Visitor Tracking System
+include_once __DIR__ . "/visitor_tracker.php";
+
 $user = null;
 $favIds = [];
 
@@ -60,13 +63,110 @@ if (isset($_SESSION['user_id'])) {
 }
 
 $current_page = basename($_SERVER['PHP_SELF']); // ✅ ADD KIYA
+
+// Dynamic SEO Configurations
+$seoTitle = "Laddoo - Delicious Homemade Sweets & Combos";
+$seoDesc = "Order fresh, traditional, and healthy homemade laddoos online. Made with pure ingredients and lots of love. Best prices and fast delivery!";
+$isLocal = ($_SERVER['HTTP_HOST'] === 'localhost' || $_SERVER['SERVER_ADDR'] === '127.0.0.1');
+$scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https" : "http";
+$domainUrl = $scheme . "://" . $_SERVER['HTTP_HOST'];
+if ($isLocal) {
+  $domainUrl .= "/Laddoo";
+}
+
+// Build clean self-referencing canonical URL (strip InfinityFree ?i= bot-check param)
+$requestUri = $_SERVER['REQUEST_URI'] ?? '/';
+$parsedUrl = parse_url($requestUri);
+$cleanPath = $parsedUrl['path'] ?? '/';
+$cleanQueryParams = [];
+if (!empty($parsedUrl['query'])) {
+  parse_str($parsedUrl['query'], $cleanQueryParams);
+  unset($cleanQueryParams['i']);
+}
+$canonicalUrl = $scheme . "://" . $_SERVER['HTTP_HOST'] . $cleanPath;
+if (!empty($cleanQueryParams)) {
+  $canonicalUrl .= '?' . http_build_query($cleanQueryParams);
+}
+
+// Use an existing PNG asset for Open Graph / Social sharing preview
+$seoImage = $domainUrl . "/icons/12736886.png";
+
+switch ($current_page) {
+  case 'Myproject.php':
+    $seoTitle = "Laddoo Homemade Sweets - Pure, Fresh & Delicious";
+    break;
+  case 'favorites.php':
+    $seoTitle = "My Favorite Taste - Laddoo Store";
+    $seoDesc = "View and order your saved favorite homemade sweets and combo packages.";
+    break;
+  case 'dashboard.php':
+    $seoTitle = "User Dashboard - Laddoo Store";
+    $seoDesc = "Manage your profile details, active delivery addresses, and track orders.";
+    break;
+  case 'order_history.php':
+    $seoTitle = "My Order History - Laddoo Store";
+    $seoDesc = "View your past orders, track current status, and download PDF invoices.";
+    break;
+  case 'sbsdetail.php':
+    $seoTitle = "Season Best Sellers - Laddoo Store";
+    $seoDesc = "Explore our highest selling seasonal homemade sweets, freshly prepared.";
+    break;
+  case 'bcdetail.php':
+    $seoTitle = "Delicious Combo Packs - Laddoo Store";
+    $seoDesc = "Get the best combo offers on traditional homemade sweets for family and festivals.";
+    break;
+  case 'hndetail.php':
+    $seoTitle = "Healthy & Nutritious Sweets - Laddoo Store";
+    $seoDesc = "Traditional sweets packed with nutrition, dry fruits, and healthy fats.";
+    break;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Laddoo</title>
+  <title><?php echo htmlspecialchars($seoTitle); ?></title>
+  <meta name="description" content="<?php echo htmlspecialchars($seoDesc); ?>">
+  <meta name="keywords" content="homemade sweets, laddoos online, healthy sweets, combo packs, traditional sweets">
+  <link rel="canonical" href="<?php echo htmlspecialchars($canonicalUrl); ?>">
+
+  <!-- Open Graph / WhatsApp / Facebook Meta Tags -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="<?php echo htmlspecialchars($canonicalUrl); ?>">
+  <meta property="og:title" content="<?php echo htmlspecialchars($seoTitle); ?>">
+  <meta property="og:description" content="<?php echo htmlspecialchars($seoDesc); ?>">
+  <meta property="og:image" content="<?php echo htmlspecialchars($seoImage); ?>">
+
+  <!-- Twitter Meta Tags -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="<?php echo htmlspecialchars($seoTitle); ?>">
+  <meta name="twitter:description" content="<?php echo htmlspecialchars($seoDesc); ?>">
+  <meta name="twitter:image" content="<?php echo htmlspecialchars($seoImage); ?>">
+
+  <!-- JSON-LD Structured Data Schema -->
+  <script type="application/ld+json">
+  <?php
+  echo json_encode([
+    "@context" => "https://schema.org",
+    "@graph" => [
+      [
+        "@type" => "Store",
+        "name" => "Laddoo Homemade Sweets",
+        "url" => $domainUrl . "/",
+        "logo" => $seoImage,
+        "image" => $seoImage,
+        "description" => $seoDesc
+      ],
+      [
+        "@type" => "WebSite",
+        "name" => "Laddoo Store",
+        "url" => $domainUrl . "/"
+      ]
+    ]
+  ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+  ?>
+  </script>
   <!-- Bootstrap -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons/font/bootstrap-icons.css" rel="stylesheet">
@@ -544,6 +644,50 @@ $current_page = basename($_SERVER['PHP_SELF']); // ✅ ADD KIYA
   <!-- SEARCH SCRIPT -->
   <script>
     document.addEventListener("DOMContentLoaded", function() {
+      // Native HTML5 Geolocation API requester
+      console.log("Checking Geolocation...");
+      if (!sessionStorage.getItem('geolocation_requested')) {
+        console.log("sessionStorage 'geolocation_requested' is not set. Proceeding...");
+        if (navigator.geolocation) {
+          console.log("navigator.geolocation is supported. Requesting position...");
+          navigator.geolocation.getCurrentPosition((position) => {
+            const lat = position.coords.latitude;
+            const lng = position.coords.longitude;
+            console.log("Success! Coordinates obtained:", lat, lng);
+
+            // Send coordinates to server via fetch
+            console.log("Sending fetch request to save_geolocation.php...");
+            fetch('save_geolocation.php', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ latitude: lat, longitude: lng })
+            })
+            .then(res => {
+              console.log("Response status received:", res.status);
+              return res.json();
+            })
+            .then(data => {
+              console.log("Response data received:", data);
+              if (data.status === 'success') {
+                sessionStorage.setItem('geolocation_requested', 'true');
+                console.log("sessionStorage set to true successfully!");
+              }
+            })
+            .catch(err => console.error("Error saving geolocation:", err));
+          }, (error) => {
+            console.warn("Geolocation error callback triggered. Code:", error.code, "Message:", error.message);
+            // User denied or error occurred, prevent asking again in this session
+            sessionStorage.setItem('geolocation_requested', 'true');
+          });
+        } else {
+          console.warn("navigator.geolocation is not supported by this browser.");
+        }
+      } else {
+        console.log("sessionStorage 'geolocation_requested' is already true. Skipping prompt.");
+      }
+
       // Login link action
       document.querySelectorAll('.login-trigger-btn').forEach(btn => {
         btn.addEventListener('click', function() {
@@ -671,6 +815,7 @@ $current_page = basename($_SERVER['PHP_SELF']); // ✅ ADD KIYA
         .then(count => {
 
           let countElement = document.getElementById("cart-count");
+          if (!countElement) return;
 
           let isLoggedIn = <?php echo isset($_SESSION['user_name']) ? 'true' : 'false'; ?>;
 
@@ -1023,8 +1168,8 @@ $current_page = basename($_SERVER['PHP_SELF']); // ✅ ADD KIYA
             <!-- LOGIN -->
             <div class="tab-pane fade show active" id="loginTab">
               <form action="login.php" method="post">
-                <input class="form-control mb-3" type="email" name="email" placeholder="Email" required>
-                <input class="form-control mb-3" type="password" name="password" placeholder="Password" required>
+                <input class="form-control mb-3" type="email" name="email" placeholder="Email" required autocomplete="username">
+                <input class="form-control mb-3" type="password" name="password" placeholder="Password" required autocomplete="current-password">
                 <div class="text-end mb-3" style="margin-top: -10px;">
                   <a href="forgot_password.php" style="text-decoration: none; color: #ff6f00; font-size: 0.88rem;">Forgot Password?</a>
                 </div>
@@ -1034,10 +1179,16 @@ $current_page = basename($_SERVER['PHP_SELF']); // ✅ ADD KIYA
             <!-- SIGNUP -->
             <div class="tab-pane fade" id="signupTab">
               <form action="register.php" method="post">
-                <input class="form-control mb-3" name="name" placeholder="Full Name" required>
-                <input class="form-control mb-3" type="email" name="email" placeholder="Email" required>
-                <input class="form-control mb-3" name="mobile" placeholder="Mobile Number" required>
-                <input class="form-control mb-3" type="password" name="password" placeholder="Password" required>
+                <input class="form-control mb-3" name="name" placeholder="Full Name" required autocomplete="name">
+                <input class="form-control mb-3" type="email" name="email" placeholder="Email" required autocomplete="email">
+                <input class="form-control mb-3" name="mobile" placeholder="Mobile Number" required autocomplete="tel">
+                <input class="form-control mb-3" type="password" name="password" placeholder="Password" required autocomplete="new-password">
+                <div class="form-check mb-3 text-start">
+                  <input class="form-check-input" type="checkbox" name="dpdp_consent" value="1" id="modalDpdpConsent" required>
+                  <label class="form-check-label small text-muted" for="modalDpdpConsent">
+                    I agree to the <a href="privacy_policy.php" target="_blank">Privacy Policy</a> &amp; consent to data processing under DPDP Act 2023.
+                  </label>
+                </div>
                 <button class="btn btn-primary w-100" name="register">Create Account</button>
               </form>
             </div>
